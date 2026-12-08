@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#E0466F">
+<title>Soiapp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: app de rehabilitación. Barra lateral con el estado del paciente (semana, fase, goniómetro) y cuatro vistas; en móvil, barra de pestañas inferior. Acento: cinta de kinesiotape. */
+:root{
+  --bg:#EEF2F0; --surface:#FFFFFF; --surface-2:#F6F8F7; --ink:#12201D; --muted:#5A6A66; --line:#D9E1DE;
+  --tape:#E0466F; --tape-ink:#FFFFFF; --tape-soft:#FCE4EB;
+  --teal:#0E7F73; --teal-soft:#DDF1EE;
+  --ok:#1E8E50; --ok-soft:#DDF3E6; --warn:#A86F00; --warn-soft:#FBEFD5; --bad:#C23B35; --bad-soft:#F9E0DE;
+  --f1:#A6DDD4; --f2:#62C2B2; --f3:#2C9C8D; --f4:#1C7266; --f5:#134C44; --f6:#E0466F;
+  --shadow:0 1px 2px rgba(18,32,29,.06),0 8px 24px -12px rgba(18,32,29,.18);
+  --display:"Bricolage Grotesque","Avenir Next Condensed","Arial Narrow",sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1513; --surface:#16201D; --surface-2:#1B2723; --ink:#E6EEEB; --muted:#9AABA6; --line:#2A3833;
+  --tape:#F2668D; --tape-ink:#2A0912; --tape-soft:#3A1A24;
+  --teal:#4CC7B6; --teal-soft:#123A35;
+  --ok:#5BCB8A; --ok-soft:#14352A; --warn:#E8B04A; --warn-soft:#3A2D12; --bad:#F07C74; --bad-soft:#3D1D1B;
+  --f1:#24564E; --f2:#2E7D70; --f3:#3FA898; --f4:#6FCBBB; --f5:#B3E8DE; --f6:#F2668D;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -12px rgba(0,0,0,.6); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1513; --surface:#16201D; --surface-2:#1B2723; --ink:#E6EEEB; --muted:#9AABA6; --line:#2A3833;
+  --tape:#F2668D; --tape-ink:#2A0912; --tape-soft:#3A1A24;
+  --teal:#4CC7B6; --teal-soft:#123A35;
+  --ok:#5BCB8A; --ok-soft:#14352A; --warn:#E8B04A; --warn-soft:#3A2D12; --bad:#F07C74; --bad-soft:#3D1D1B;
+  --f1:#24564E; --f2:#2E7D70; --f3:#3FA898; --f4:#6FCBBB; --f5:#B3E8DE; --f6:#F2668D;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -12px rgba(0,0,0,.6); color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--tape);outline-offset:2px;border-radius:6px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.1;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(1.7rem,3.4vw,2.4rem);font-weight:800}
+h2{font-size:1.25rem;font-weight:700}
+h3{font-size:1.02rem;font-weight:700}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+
+.app{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;background:var(--surface);border-right:1px solid var(--line);
+  padding-block:22px 22px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:18px;display:flex;flex-direction:column;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;position:relative}
+.brand-mark{width:38px;height:38px;border-radius:10px;background:var(--ink);display:grid;place-items:center;position:relative;overflow:hidden}
+.brand-mark::after{content:"";position:absolute;width:60px;height:11px;background:var(--tape);transform:rotate(-38deg);top:13px;left:-11px}
+.brand-mark span{position:relative;z-index:1;font-family:var(--display);font-weight:800;color:var(--surface);font-size:1.15rem}
+.brand-name{font-family:var(--display);font-weight:800;font-size:1.5rem;letter-spacing:-.02em}
+.brand-sub{font-size:.75rem;color:var(--muted);margin-top:-2px}
+
+.status{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.status .who{font-weight:600}
+.gauge{display:block;width:100%;max-width:220px;margin:0 auto}
+.phase-pill{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--teal-soft);color:var(--teal)}
+.phase-pill i{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+.nav{display:grid;gap:4px}
+.nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--muted);font-weight:600}
+.nav a svg{width:20px;height:20px;flex:none}
+.nav a:hover{background:var(--surface-2);color:var(--ink)}
+.nav a[aria-current="page"]{background:var(--ink);color:var(--surface)}
+.nav a[aria-current="page"] .ent{color:var(--surface);opacity:.6}
+.nav .ent{margin-left:auto;font-family:var(--mono);font-size:.62rem;letter-spacing:.08em}
+.side-foot{margin-top:auto;font-size:.75rem;color:var(--muted);display:grid;gap:6px}
+
+main{min-width:0;padding-block:28px 64px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:22px}
+.view-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.view-head p{margin:6px 0 0;max-width:62ch;color:var(--muted)}
+
+.banner{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;background:var(--tape-soft);border:1px solid color-mix(in srgb,var(--tape) 35%,transparent);border-radius:12px;padding:10px 14px;font-size:.9rem}
+.banner b{color:var(--tape)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.card-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px 14px}
+.field{display:grid;gap:5px;min-width:0}
+.field label{font-size:.78rem;font-weight:600;color:var(--muted)}
+.field input,.field select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)}
+.field input:focus,.field select:focus{border-color:var(--teal);outline:none;box-shadow:0 0 0 3px var(--teal-soft)}
+.field .err{color:var(--bad);font-size:.75rem}
+.pk label::after{content:" · clave";color:var(--tape);font-family:var(--mono);font-size:.65rem}
+
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);padding:9px 14px;border-radius:10px;font-weight:600;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.btn.tape{background:var(--tape);border-color:var(--tape);color:var(--tape-ink)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--ink)}
+.btn.sm{padding:6px 10px;font-size:.84rem;border-radius:8px}
+.btn svg{width:16px;height:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.ok{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.chip.warn{background:var(--warn-soft);border-color:transparent;color:var(--warn)}
+.chip.bad{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+.chip.tape{background:var(--tape-soft);border-color:transparent;color:var(--tape)}
+.chip.teal{background:var(--teal-soft);border-color:transparent;color:var(--teal)}
+
+/* timeline de fases */
+.timeline{display:flex;gap:4px;margin-top:6px}
+.tl-seg{flex:1;min-width:0;border-radius:8px;padding:9px 10px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);position:relative}
+.tl-seg.now{outline:2px solid var(--tape);outline-offset:1px}
+.tl-seg .bar{height:5px;border-radius:3px;margin-bottom:7px}
+.tl-seg b{display:block;font-size:.8rem}
+.tl-seg span{font-size:.72rem;color:var(--muted)}
+
+.rep{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;padding:12px;border:1px dashed var(--line);border-radius:12px}
+.rep + .rep{margin-top:10px}
+
+/* calendario */
+.cal-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal .dow{font-family:var(--mono);font-size:.68rem;color:var(--muted);text-align:center;letter-spacing:.08em;padding-bottom:2px}
+.day{min-height:84px;border-radius:10px;border:1px solid var(--line);background:var(--surface);padding:7px;display:flex;flex-direction:column;gap:4px;text-align:left;cursor:pointer;position:relative;min-width:0}
+.day:hover{border-color:var(--ink)}
+.day.out{opacity:.35}
+.day.today{outline:2px solid var(--tape);outline-offset:1px}
+.day .d{font-family:var(--mono);font-size:.8rem;font-weight:500}
+.day .ph{height:5px;border-radius:3px}
+.day .lbl{font-size:.7rem;color:var(--muted);line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.day .tick{position:absolute;top:6px;right:6px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:.7rem;font-weight:700}
+.day .tick.ok{background:var(--ok);color:var(--surface)}
+.day .tick.miss{background:var(--bad-soft);color:var(--bad)}
+.day.rest{background:var(--surface-2)}
+.day.surg{background:var(--tape-soft);border-color:var(--tape)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:.78rem;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+
+/* entreno */
+.daynav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.daynav .date{font-family:var(--display);font-weight:700;font-size:1.1rem;min-width:0}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.task + .task{margin-top:10px}
+.task.done{background:var(--ok-soft);border-color:transparent}
+.task.done .t-name{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ok) 60%,transparent)}
+.chk{width:30px;height:30px;border-radius:9px;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer}
+.chk svg{width:18px;height:18px;opacity:0}
+.task.done .chk{background:var(--ok);border-color:var(--ok)}
+.task.done .chk svg{opacity:1;color:var(--surface)}
+.t-order{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+.t-name{font-weight:700}
+.t-dose{font-family:var(--mono);font-size:.84rem;margin-top:3px}
+.t-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.t-load{display:grid;gap:3px;justify-items:end}
+.t-load input{width:84px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);text-align:right;font-family:var(--mono)}
+.progress{height:8px;border-radius:5px;background:var(--surface-2);overflow:hidden;border:1px solid var(--line)}
+.progress > i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.restr{display:grid;gap:8px}
+.restr div{display:flex;gap:10px;align-items:flex-start;font-size:.88rem;padding:9px 11px;border-radius:10px;background:var(--warn-soft);color:var(--ink)}
+.restr div b{color:var(--warn)}
+.eva{display:grid;gap:6px}
+.eva input[type=range]{width:100%;accent-color:var(--tape)}
+.eva .val{font-family:var(--mono);font-weight:500}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);font-size:.84rem;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.rest-card{text-align:center;padding:36px 18px}
+.rest-card svg{width:46px;height:46px;color:var(--teal)}
+
+/* tests */
+.crit{display:grid;gap:8px}
+.crit-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line)}
+.crit-row span{font-size:.9rem}
+.due{display:grid;gap:8px}
+.due-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.due-row .nm{font-weight:600;font-size:.92rem}
+.lsi-out{display:flex;align-items:baseline;gap:8px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.lsi-out .big{font-family:var(--display);font-weight:800;font-size:2rem}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td.r,th.r{text-align:right}
+.chart{width:100%;height:auto;display:block}
+.chart text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:.82rem;font-weight:600;cursor:pointer;color:var(--muted)}
+.tabs button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:var(--surface)}
+.empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(30px);background:var(--ink);color:var(--surface);padding:10px 16px;border-radius:10px;font-weight:600;font-size:.9rem;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--bad-soft)}
+
+.tabbar{display:none}
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding-block:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+  .side .nav,.side .side-foot{display:none}
+  .status{grid-template-columns:auto minmax(0,1fr);align-items:center;padding:10px 12px;grid-column:1 / -1}
+  .gauge{max-width:110px;margin:0}
+  main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+    padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
+  .tabbar a{display:grid;justify-items:center;gap:2px;padding:6px 2px;text-decoration:none;color:var(--muted);font-size:.7rem;font-weight:600;border-radius:10px}
+  .tabbar a svg{width:22px;height:22px}
+  .tabbar a[aria-current="page"]{color:var(--tape)}
+  .grid2,.grid3{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px){
+  .rep{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .rep .field:first-child{grid-column:1 / -1}
+  .timeline{flex-direction:column}
+  .day{min-height:58px;padding:5px}
+  .day .lbl{display:none}
+  .task{grid-template-columns:auto minmax(0,1fr)}
+  .t-load{grid-column:2;justify-items:start}
+}
+[hidden]{display:none!important}
+.login{max-width:460px;margin:4vh auto 0;display:grid;gap:18px}
+.login h1{font-size:clamp(1.8rem,5vw,2.5rem)}
+.login p{margin:0;color:var(--muted)}
+.login .msg{padding:10px 12px;border-radius:10px;font-size:.9rem}
+.login .msg.err{background:var(--bad-soft);color:var(--bad)}
+.login .msg.ok{background:var(--ok-soft);color:var(--ok)}
+.sync{display:inline-flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.sync.busy i{background:var(--warn)}
+.sync.err i{background:var(--bad)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="side" aria-label="Estado de la recuperación">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><span>S</span></div>
+      <div><div class="brand-name">Soiapp</div><div class="brand-sub">Recuperación de cirugía de rodilla</div></div>
+    </div>
+    <div class="status" id="status"></div>
+    <nav class="nav" id="nav" aria-label="Secciones"></nav>
+    <div class="side-foot" id="sidefoot"></div>
+  </aside>
+  <main><div class="wrap" id="view"></div></main>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Secciones"></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* ============ CATÁLOGOS (entidades LESIÓN, EJERCICIO, FASE y correspondencia INDICADO PARA) ============ */
+const LESIONES = [
+  {id:"LCA",  nombre:"Rotura de ligamento cruzado anterior", estructura:"LCA", procs:["Plastia"]},
+  {id:"LCP",  nombre:"Rotura de ligamento cruzado posterior", estructura:"LCP", procs:["Plastia"]},
+  {id:"LCM",  nombre:"Rotura de ligamento colateral medial", estructura:"LCM", procs:["Reparación","Reconstrucción"]},
+  {id:"MI",   nombre:"Rotura de menisco interno", estructura:"Menisco interno", procs:["Sutura","Meniscectomía parcial"]},
+  {id:"ME",   nombre:"Rotura de menisco externo", estructura:"Menisco externo", procs:["Sutura","Meniscectomía parcial"]},
+  {id:"LPFM", nombre:"Luxación recidivante de rótula", estructura:"LPFM", procs:["Reconstrucción LPFM"]},
+  {id:"CART", nombre:"Lesión de cartílago", estructura:"Cartílago", procs:["Microfracturas","Mosaicoplastia"]},
+  {id:"TR",   nombre:"Rotura de tendón rotuliano", estructura:"Tendón rotuliano", procs:["Reparación"]}
+];
+const INJERTOS = ["Ninguno","HTH (hueso-tendón-hueso)","Isquiotibiales","Tendón cuadricipital","Aloinjerto"];
+const PERFIL_NOMBRE = {lca:"Plastia de LCA",lcp:"Plastia de LCP",lcm:"Ligamento colateral medial",sutura:"Sutura de menisco",mnx:"Meniscectomía parcial",lpfm:"Reconstrucción del LPFM",cart:"Cirugía de cartílago",tr:"Reparación del tendón rotuliano"};
+/* Final de cada fase en semanas postoperatorias (orientativo) */
+const LIMITES = {lca:[2,6,16,24,40],lcp:[4,8,16,28,44],lcm:[2,6,10,16,22],sutura:[4,8,14,20,26],mnx:[1,2,4,6,8],lpfm:[3,6,12,18,24],cart:[6,10,16,26,40],tr:[4,8,14,20,28]};
+const FASES = [
+  {n:1,nombre:"Protección y movilidad",objetivo:"Controlar dolor e inflamación, recuperar la extensión completa y activar el cuádriceps.",criterio:"Extensión 0º, flexión ≥ 90º y sin derrame."},
+  {n:2,nombre:"Movilidad y fuerza básica",objetivo:"Marcha sin muletas, flexión progresiva y fuerza en cadena cerrada.",criterio:"Flexión ≥ 120º y marcha sin cojera."},
+  {n:3,nombre:"Fuerza y control neuromuscular",objetivo:"Fuerza progresiva, propiocepción y equilibrio monopodal.",criterio:"LSI de fuerza de cuádriceps ≥ 70 %."},
+  {n:4,nombre:"Readaptación",objetivo:"Carrera, pliometría baja y cambios de ritmo.",criterio:"LSI de single hop ≥ 85 %."},
+  {n:5,nombre:"Vuelta al deporte",objetivo:"Trabajo específico del deporte, saltos y cambios de dirección.",criterio:"LSI ≥ 90 % en fuerza y saltos, IKDC ≥ 90."}
+];
+const RPE_FASE = [0,3,4,6,7,8];
+/* sm = semana mínima por perfil; contra = perfiles en los que está contraindicado; f = fases [mín, máx] */
+const EJERCICIOS = [
+ {id:"bombeo",nombre:"Bombeo de tobillo",grupo:"Circulación",tipo:"Movilidad",cadena:"Abierta",apoyo:"Descarga",material:"Ninguno",f:[1,1],d:{1:{s:3,r:20,desc:20}}},
+ {id:"extpas",nombre:"Extensión pasiva con talón elevado",grupo:"Movilidad de rodilla",tipo:"Movilidad",cadena:"Abierta",apoyo:"Descarga",material:"Rulo o toalla",f:[1,2],d:{1:{s:3,t:120,desc:30}}},
+ {id:"isocuad",nombre:"Isométrico de cuádriceps",grupo:"Cuádriceps",tipo:"Isométrico",cadena:"Abierta",apoyo:"Descarga",material:"Toalla",f:[1,2],d:{1:{s:3,r:10,t:5,desc:30},2:{s:4,r:10,t:8,desc:30}}},
+ {id:"talon",nombre:"Deslizamiento de talón",grupo:"Movilidad de rodilla",tipo:"Movilidad",cadena:"Abierta",apoyo:"Descarga",material:"Toalla",f:[1,2],d:{1:{s:3,r:15,desc:30}}},
+ {id:"slr",nombre:"Elevación de pierna recta",grupo:"Cuádriceps y psoas",tipo:"Fuerza",cadena:"Abierta",apoyo:"Descarga",material:"Ninguno",f:[1,2],d:{1:{s:3,r:10,desc:45},2:{s:3,r:15,c:1,desc:45}}},
+ {id:"isoisq",nombre:"Isométrico de isquiotibiales",grupo:"Isquiotibiales",tipo:"Isométrico",cadena:"Abierta",apoyo:"Descarga",material:"Ninguno",f:[1,2],sm:{lcp:8},d:{1:{s:3,r:10,t:5,desc:30}}},
+ {id:"puente",nombre:"Puente de glúteo",grupo:"Glúteo",tipo:"Fuerza",cadena:"Cerrada",apoyo:"Parcial",material:"Esterilla",f:[1,3],sm:{lcp:6,tr:3},d:{1:{s:3,r:10,desc:45},2:{s:3,r:12,desc:45},3:{s:4,r:12,c:10,desc:60}}},
+ {id:"bici",nombre:"Bicicleta estática",grupo:"Cardio y movilidad",tipo:"Movilidad",cadena:"Cerrada",apoyo:"Parcial",material:"Bicicleta estática",f:[2,5],sm:{lca:2,sutura:6,cart:6,lpfm:4,tr:6,lcp:4},d:{2:{s:1,t:600,desc:0},3:{s:1,t:900,desc:0},4:{s:1,t:1200,desc:0}}},
+ {id:"talones",nombre:"Elevación de talones",grupo:"Gemelos",tipo:"Fuerza",cadena:"Cerrada",apoyo:"Total",material:"Step",f:[2,4],sm:{sutura:6,cart:8,lcp:4},d:{2:{s:3,r:15,desc:45},3:{s:4,r:12,c:10,desc:60}}},
+ {id:"sent60",nombre:"Sentadilla a 60º",grupo:"Cuádriceps y glúteo",tipo:"Fuerza",cadena:"Cerrada",apoyo:"Total",material:"Ninguno",f:[2,3],sm:{lca:3,sutura:8,cart:10,lpfm:6,tr:8,lcp:6,lcm:3},d:{2:{s:3,r:12,desc:60},3:{s:4,r:10,c:10,desc:90}}},
+ {id:"mono",nombre:"Equilibrio monopodal",grupo:"Propiocepción",tipo:"Propiocepción",cadena:"Cerrada",apoyo:"Total",material:"Cojín inestable",f:[2,4],sm:{lca:4,sutura:8,cart:10,lpfm:6,tr:8,lcp:6},d:{2:{s:3,t:30,desc:30},3:{s:4,t:45,desc:30},4:{s:4,t:60,desc:30}}},
+ {id:"step",nombre:"Subida a step",grupo:"Cuádriceps",tipo:"Fuerza",cadena:"Cerrada",apoyo:"Total",material:"Step",f:[3,4],sm:{lca:6,sutura:10,cart:12,lpfm:8,tr:10,lcp:8},d:{3:{s:3,r:12,desc:60},4:{s:4,r:12,c:8,desc:60}}},
+ {id:"prensa",nombre:"Prensa de piernas (0–60º)",grupo:"Cuádriceps",tipo:"Fuerza",cadena:"Cerrada",apoyo:"Total",material:"Máquina de prensa",f:[3,4],sm:{lca:6,sutura:12,cart:12,lpfm:8,tr:10,lcp:8},d:{3:{s:4,r:10,c:60,desc:90},4:{s:4,r:8,c:90,desc:120}}},
+ {id:"extcca",nombre:"Extensión de rodilla en máquina (arco 90–45º)",grupo:"Cuádriceps",tipo:"Fuerza",cadena:"Abierta",apoyo:"Descarga",material:"Máquina de extensión",f:[3,4],sm:{lca:6,lpfm:12,tr:12,cart:12,sutura:8,lcp:8},d:{3:{s:3,r:12,c:10,desc:60},4:{s:4,r:10,c:20,desc:90}}},
+ {id:"curl",nombre:"Curl femoral",grupo:"Isquiotibiales",tipo:"Fuerza",cadena:"Abierta",apoyo:"Descarga",material:"Máquina de curl",f:[3,5],sm:{lca:8,lcp:16,sutura:12},d:{3:{s:3,r:12,c:10,desc:60},4:{s:4,r:10,c:20,desc:90},5:{s:4,r:8,c:30,desc:90}}},
+ {id:"rdl",nombre:"Peso muerto rumano a una pierna",grupo:"Isquiotibiales y glúteo",tipo:"Fuerza",cadena:"Cerrada",apoyo:"Total",material:"Mancuernas",f:[3,5],sm:{lca:8,sutura:12,lcp:12,cart:14},d:{3:{s:3,r:10,c:8,desc:60},4:{s:4,r:8,c:14,desc:90},5:{s:4,r:6,c:20,desc:120}}},
+ {id:"bulg",nombre:"Sentadilla búlgara",grupo:"Cuádriceps y glúteo",tipo:"Fuerza",cadena:"Cerrada",apoyo:"Total",material:"Banco y mancuernas",f:[3,5],sm:{lca:10,sutura:14,cart:16,lpfm:12,tr:14,lcp:12},d:{3:{s:3,r:8,desc:90},4:{s:4,r:8,c:10,desc:90},5:{s:4,r:6,c:16,desc:120}}},
+ {id:"zanc",nombre:"Zancada hacia delante",grupo:"Cuádriceps y glúteo",tipo:"Fuerza",cadena:"Cerrada",apoyo:"Total",material:"Mancuernas",f:[4,5],sm:{lca:12,sutura:14,cart:16,lpfm:12,tr:14,lcp:14},d:{4:{s:3,r:10,c:8,desc:90},5:{s:4,r:8,c:14,desc:90}}},
+ {id:"sentprof",nombre:"Sentadilla profunda con carga",grupo:"Cuádriceps y glúteo",tipo:"Fuerza",cadena:"Cerrada",apoyo:"Total",material:"Barra",f:[4,5],sm:{lca:12,sutura:16,cart:20,lpfm:14,tr:16,lcp:16},d:{4:{s:4,r:8,c:30,desc:120},5:{s:5,r:5,c:50,desc:150}}},
+ {id:"carrera",nombre:"Carrera continua progresiva",grupo:"Carrera",tipo:"Carrera",cadena:"Cerrada",apoyo:"Total",material:"Cinta o pista",f:[4,5],sm:{lca:12,sutura:14,cart:20,lpfm:12,tr:14,lcp:16,lcm:8,mnx:3},d:{4:{s:1,t:900,desc:0},5:{s:1,t:1500,desc:0}}},
+ {id:"saltos",nombre:"Saltos bipodales (pliometría baja)",grupo:"Pliometría",tipo:"Pliometría",cadena:"Cerrada",apoyo:"Total",material:"Ninguno",f:[4,5],sm:{lca:14,sutura:16,cart:22,lpfm:14,tr:16,lcp:18,lcm:10,mnx:4},d:{4:{s:3,r:8,desc:90},5:{s:4,r:10,desc:90}}},
+ {id:"hopmono",nombre:"Saltos monopodales hacia delante",grupo:"Pliometría",tipo:"Pliometría",cadena:"Cerrada",apoyo:"Total",material:"Ninguno",f:[5,5],sm:{lca:20,sutura:18,cart:26,lpfm:18,tr:20,lcp:24},d:{5:{s:3,r:6,desc:120}}},
+ {id:"cdir",nombre:"Cambios de dirección (45º → 90º)",grupo:"Agilidad",tipo:"Pliometría",cadena:"Cerrada",apoyo:"Total",material:"Conos",f:[5,5],sm:{lca:24,sutura:20,cart:28,lpfm:18,tr:22,lcp:28},d:{5:{s:4,r:6,desc:90}}},
+ {id:"nordic",nombre:"Curl nórdico",grupo:"Isquiotibiales",tipo:"Fuerza",cadena:"Abierta",apoyo:"Total",material:"Compañero o anclaje",f:[5,5],sm:{lca:20,lcp:30,sutura:18},contra:["lcp"],d:{5:{s:3,r:5,desc:120}}}
+];
+const TESTS = [
+ {id:"flex",nombre:"Flexión de rodilla (goniometría)",unidad:"º",lsi:false,fases:[1,2,3],meta:"≥ 120º"},
+ {id:"ext",nombre:"Déficit de extensión (goniometría)",unidad:"º",lsi:false,fases:[1,2],meta:"0º",invert:true},
+ {id:"musl",nombre:"Perímetro de muslo (10 cm sobre la rótula)",unidad:"cm",lsi:true,fases:[1,2,3,4]},
+ {id:"cuad",nombre:"Fuerza de cuádriceps (dinamómetro)",unidad:"kg",lsi:true,fases:[3,4,5]},
+ {id:"ybal",nombre:"Y-Balance anterior",unidad:"cm",lsi:true,fases:[3,4,5]},
+ {id:"hop",nombre:"Single hop test",unidad:"cm",lsi:true,fases:[4,5]},
+ {id:"thop",nombre:"Triple hop test",unidad:"cm",lsi:true,fases:[4,5]},
+ {id:"ikdc",nombre:"Cuestionario IKDC",unidad:"pts",lsi:false,fases:[2,3,4,5],meta:"≥ 90"}
+];
+
+/* ============ UTILIDADES ============ */
+const DAY=864e5;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const diffDays=(a,b)=>Math.round((parse(a)-parse(b))/DAY);
+const TODAY=iso(new Date());
+const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const DIAS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const fmtLong=s=>{const d=parse(s);return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const fmtShort=s=>{const d=parse(s);return `${d.getDate()} ${MESES[d.getMonth()].slice(0,3)}`};
+const uid=p=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():p+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+function hash(str){let h=2166136261;for(const c of str){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+
+/* ============ ESTADO ============ */
+const STORE_KEY="soiapp-demo-v1";
+let S=null, dbDoc=null, saveTimer=null;
+
+function ejemplo(){
+  const cir=addDays(TODAY,-66);
+  const st={v:1,ejemplo:true,
+    usuario:{id:"u-ejemplo",nombre:"Alex",apellidos:"Ejemplo",email:"alex@ejemplo.com",nacimiento:"2003-04-12",sexo:"Hombre",peso:74,altura:178,deporte:"Fútbol",nivel:"Federado"},
+    cirugias:[{id:"c-1",fecha:cir,rodilla:"Derecha",hospital:"Hospital de ejemplo",reparaciones:[
+      {lesion:"LCA",procedimiento:"Plastia",injerto:"HTH (hueso-tendón-hueso)"},
+      {lesion:"MI",procedimiento:"Sutura",injerto:"Ninguno"}]}],
+    plan:{estado:"Activo"},sesiones:{},tests:[]};
+  S=st;
+  for(let d=1;d<66;d++){
+    const f=addDays(cir,d);
+    if(!esEntreno(f))continue;
+    if(hash(f)%9===0)continue;
+    const tareas=sesionDe(f).tareas;
+    const k=d/66;
+    st.sesiones[f]={completada:true,hechas:tareas.map(t=>t.id),cargas:{},
+      dolor_pre:Math.max(0,Math.round(5-4*k+(hash(f)%2))),dolor_post:Math.max(0,Math.round(6-4*k+(hash(f+"x")%2))),
+      inflamacion:k<.3?"Moderada":k<.6?"Leve":"Ninguna",flexion:Math.round(40+92*Math.min(1,k*1.15)),extension:k<.25?4:k<.4?2:0};
+  }
+  const T=(sem,tipo,op,sa)=>st.tests.push(mkTest(tipo,addDays(cir,sem*7),op,sa));
+  T(1,"flex",45);T(2,"flex",72);T(4,"flex",102);T(6,"flex",118);T(8,"flex",126);T(9,"flex",130);
+  T(1,"ext",6);T(2,"ext",3);T(4,"ext",0);T(6,"ext",0);
+  T(2,"musl",46,51);T(5,"musl",47,51);T(8,"musl",48.5,51);
+  T(6,"ikdc",48);T(9,"ikdc",61);
+  T(8,"cuad",26,45);T(9,"cuad",29,45);
+  st.tests.sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  return st;
+}
+function vacio(){return {v:1,ejemplo:false,usuario:{id:uid("u-"),nombre:"",apellidos:"",email:"",nacimiento:"",sexo:"",peso:"",altura:"",deporte:"",nivel:""},
+  cirugias:[{id:uid("c-"),fecha:TODAY,rodilla:"Derecha",hospital:"",reparaciones:[{lesion:"LCA",procedimiento:"Plastia",injerto:"HTH (hueso-tendón-hueso)"}]}],
+  plan:{estado:"Activo"},sesiones:{},tests:[]}}
+function mkTest(tipo,fecha,op,sa){
+  const t=TESTS.find(x=>x.id===tipo);
+  const o={id:uid("t-"),tipo,nombre:t.nombre,fecha,unidad:t.unidad,resultado:Number(op)};
+  if(t.lsi){o.sana=Number(sa);o.lsi=Math.round(Number(op)/Number(sa)*1000)/10}
+  return o;
+}
+
+function loadLocal(){try{const r=localStorage.getItem(STORE_KEY);return r?JSON.parse(r):null}catch(e){return null}}
+function save(msg){
+  if(MODE==="demo"){try{localStorage.setItem(STORE_KEY,JSON.stringify(S))}catch(e){}}
+  else if(MODE==="cloud"){clearTimeout(saveTimer);setSync("busy");saveTimer=setTimeout(syncCloud,500)}
+  if(msg)toast(msg);
+}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),1800)}
+
+/* ============ LÓGICA DEL PLAN (PLAN → FASE → SESIÓN → TAREA) ============ */
+const cirugia=()=>S.cirugias[0];
+function perfilDe(rep){
+  const m={LCA:"lca",LCP:"lcp",LPFM:"lpfm",CART:"cart",TR:"tr"};
+  if(rep.lesion==="LCM")return "lcm";
+  if(rep.lesion==="MI"||rep.lesion==="ME")return rep.procedimiento==="Sutura"?"sutura":"mnx";
+  return m[rep.lesion]||"lca";
+}
+function perfiles(){const p=[...new Set(cirugia().reparaciones.map(perfilDe))];return p.length?p:["mnx"]}
+function limites(){const ps=perfiles();return [0,1,2,3,4].map(i=>Math.max(...ps.map(p=>LIMITES[p][i])))}
+function quienManda(){const ps=perfiles(),L=limites();const last=ps.filter(p=>LIMITES[p][4]===L[4]);return last.map(p=>PERFIL_NOMBRE[p]).join(" y ")}
+function faseDe(fecha){
+  const d=diffDays(fecha,cirugia().fecha); if(d<0)return 0;
+  const w=d/7, L=limites(); for(let i=0;i<5;i++) if(w<L[i]) return i+1; return 6;
+}
+function semanaDe(fecha){const d=diffDays(fecha,cirugia().fecha);return d<0?0:Math.floor(d/7)+1}
+function esEntreno(fecha){
+  const d=diffDays(fecha,cirugia().fecha); if(d<=0)return false;
+  const f=faseDe(fecha); if(f===6)return false;
+  const dow=parse(fecha).getDay();
+  if(f<=2) return dow!==0;
+  return dow!==0 && dow!==3;
+}
+function semMin(ej){const ps=perfiles();return Math.max(0,...ps.map(p=>(ej.sm&&ej.sm[p])||0))}
+function permitido(ej,fecha){
+  const ps=perfiles(); if(ej.contra&&ej.contra.some(p=>ps.includes(p)))return false;
+  const w=diffDays(fecha,cirugia().fecha)/7; return w>=semMin(ej);
+}
+function dosis(ej,f){let best=null;for(let i=1;i<=f;i++) if(ej.d[i]) best=ej.d[i]; return best||ej.d[Object.keys(ej.d)[0]]}
+function sesionDe(fecha){
+  const f=faseDe(fecha);
+  if(f<1||f>5||!esEntreno(fecha)) return {fase:f,tareas:[]};
+  let cand=EJERCICIOS.filter(e=>f>=e.f[0]&&f<=e.f[1]&&permitido(e,fecha));
+  const MAX=7;
+  if(cand.length>MAX){
+    const idx=diffDays(fecha,cirugia().fecha);
+    const fijos=cand.filter(e=>e.id==="bici"||e.id==="carrera").slice(0,1);
+    const resto=cand.filter(e=>!fijos.includes(e));
+    const off=idx%resto.length; const rot=resto.slice(off).concat(resto.slice(0,off));
+    const pick=new Set(fijos.concat(rot.slice(0,MAX-fijos.length)));
+    cand=cand.filter(e=>pick.has(e));
+  }
+  const tareas=cand.map((e,i)=>{const ds=dosis(e,f);return {id:e.id,orden:i+1,ej:e,series:ds.s,reps:ds.r||null,tiempo:ds.t||null,carga:ds.c||null,descanso:ds.desc,rpe:RPE_FASE[f]}});
+  return {fase:f,tareas};
+}
+function restricciones(fecha){
+  const ps=perfiles(), w=diffDays(fecha,cirugia().fecha)/7, out=[];
+  if(w<0) return out;
+  if(ps.includes("sutura")&&w<6) out.push(["Sutura de menisco","Apoyo parcial con muletas y flexión limitada a 90º. Nada de sentadilla profunda en carga."]);
+  else if(ps.includes("sutura")&&w<16) out.push(["Sutura de menisco","Evita la sentadilla profunda en carga y los giros con el pie apoyado."]);
+  if(ps.includes("lca")&&w<6) out.push(["Plastia de LCA","Prioridad absoluta: extensión completa. Sin extensión en cadena abierta todavía."]);
+  if(ps.includes("lcp")&&w<12) out.push(["Plastia de LCP","Ortesis según indicación. Evita el trabajo aislado de isquiotibiales."]);
+  if(ps.includes("cart")&&w<6) out.push(["Cartílago","Descarga: muletas sin apoyar la pierna operada."]);
+  if(ps.includes("lpfm")&&w<6) out.push(["LPFM","Rodillera y flexión progresiva. Sin cargar en flexión profunda."]);
+  if(ps.includes("tr")&&w<6) out.push(["Tendón rotuliano","Rodillera en extensión. Sin extensión activa contra resistencia."]);
+  return out;
+}
+function ultimo(tipo){const l=S.tests.filter(t=>t.tipo===tipo);return l[l.length-1]||null}
+function ultimaFlexion(){
+  const t=ultimo("flex"); let v=t?{v:t.resultado,f:t.fecha}:null;
+  Object.entries(S.sesiones).forEach(([f,s])=>{if(s.flexion&&(!v||f>v.f))v={v:Number(s.flexion),f}});
+  return v;
+}
+function criteriosDe(f){
+  const val=(tipo,campo="resultado")=>{const t=ultimo(tipo);return t?t[campo]:null};
+  const C={
+    1:[["Extensión completa (déficit 0º)",val("ext"),v=>v!==null&&v<=0,"º"],["Flexión ≥ 90º",val("flex"),v=>v!==null&&v>=90,"º"]],
+    2:[["Flexión ≥ 120º",val("flex"),v=>v!==null&&v>=120,"º"],["IKDC registrado",val("ikdc"),v=>v!==null,"pts"]],
+    3:[["LSI de fuerza de cuádriceps ≥ 70 %",val("cuad","lsi"),v=>v!==null&&v>=70,"%"],["LSI de perímetro de muslo ≥ 95 %",val("musl","lsi"),v=>v!==null&&v>=95,"%"]],
+    4:[["LSI de single hop ≥ 85 %",val("hop","lsi"),v=>v!==null&&v>=85,"%"],["LSI de fuerza de cuádriceps ≥ 80 %",val("cuad","lsi"),v=>v!==null&&v>=80,"%"]],
+    5:[["LSI de fuerza de cuádriceps ≥ 90 %",val("cuad","lsi"),v=>v!==null&&v>=90,"%"],["LSI de single hop ≥ 90 %",val("hop","lsi"),v=>v!==null&&v>=90,"%"],["LSI de triple hop ≥ 90 %",val("thop","lsi"),v=>v!==null&&v>=90,"%"],["IKDC ≥ 90",val("ikdc"),v=>v!==null&&v>=90,"pts"]]
+  };
+  return (C[f]||[]).map(([txt,v,ok,u])=>({txt,v,ok:ok(v),u}));
+}
+
+/* ============ ICONOS ============ */
+const I={
+ user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>',
+ cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+ bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9v6M18 9v6M3 11v2M21 11v2M6 12h12"/></svg>',
+ chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg>',
+ left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+ right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+ plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+ moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>'
+};
+const VIEWS=[
+  {id:"perfil",nombre:"Mi perfil",corto:"Perfil",icon:I.user,ent:"USUARIO"},
+  {id:"calendario",nombre:"Calendario",corto:"Calendario",icon:I.cal,ent:"PLAN"},
+  {id:"hoy",nombre:"Entreno del día",corto:"Entreno",icon:I.bolt,ent:"SESIÓN"},
+  {id:"tests",nombre:"Tests y progreso",corto:"Tests",icon:I.chart,ent:"TEST"}
+];
+let ui={view:"hoy",fechaDia:TODAY,mes:TODAY.slice(0,7),testSel:"flex",testForm:"flex",confirm:null,errs:{}};
+
+/* ============ CHROME ============ */
+function faseColor(f){return `var(--f${Math.min(Math.max(f,1),6)})`}
+function faseNombre(f){return f===6?"Alta":f<1?"Preoperatorio":`Fase ${f} · ${FASES[f-1].nombre}`}
+function gauge(v){
+  const max=140, cx=110, cy=112, r=78;
+  const pt=a=>{const t=Math.PI*(1-a/max);return [cx+r*Math.cos(t),cy-r*Math.sin(t)]};
+  const arc=(a0,a1)=>{const [x0,y0]=pt(a0),[x1,y1]=pt(a1);return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
+  const val=v?Math.min(v.v,max):0;
+  const ticks=[0,30,60,90,120,140].map(a=>{const t=Math.PI*(1-a/max);const x0=cx+(r-9)*Math.cos(t),y0=cy-(r-9)*Math.sin(t),x1=cx+(r-17)*Math.cos(t),y1=cy-(r-17)*Math.sin(t);const lx=cx+(r+15)*Math.cos(t),ly=cy-(r+15)*Math.sin(t);
+    return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="var(--muted)" stroke-width="1.2"/><text x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="9" fill="var(--muted)">${a}</text>`}).join("");
+  const [nx,ny]=pt(val);
+  return `<svg class="gauge" viewBox="0 0 220 126" role="img" aria-label="Flexión actual ${v?v.v:"sin datos"} grados">
+    <path d="${arc(0,max)}" fill="none" stroke="var(--line)" stroke-width="12" stroke-linecap="round"/>
+    ${v?`<path d="${arc(0,Math.max(val,1))}" fill="none" stroke="var(--tape)" stroke-width="12" stroke-linecap="round"/>`:""}
+    <path d="${arc(119.5,120.5)}" fill="none" stroke="var(--ink)" stroke-width="16"/>
+    ${ticks}
+    <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="var(--ink)"/>
+    <text x="${cx}" y="${cy-26}" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="28" fill="var(--ink)">${v?v.v+"º":"—"}</text>
+  </svg>`;
+}
+function renderChrome(){
+  $("#tabbar").hidden=ui.view==="login";
+  if(ui.view==="login"){
+    $("#status").innerHTML=`<div style="display:grid;gap:6px;grid-column:1/-1"><div class="eyebrow">Tu recuperación</div><div class="small muted">Inicia sesión para guardar tu plan, tus sesiones y tus tests en tu cuenta.</div></div>`;
+    $("#nav").innerHTML="";
+    $("#sidefoot").innerHTML=`<button class="btn ghost sm" id="themeBtn" style="justify-self:start;padding-left:0">${I.moon} Cambiar tema</button>`;
+    $("#themeBtn").onclick=toggleTheme;return;
+  }
+  const f=faseDe(TODAY), sem=semanaDe(TODAY), fx=ultimaFlexion(), u=S.usuario;
+  $("#status").innerHTML=`
+    ${gauge(fx)}
+    <div style="display:grid;gap:6px;min-width:0">
+      <div class="eyebrow">Flexión ${fx?"· "+fmtShort(fx.f):""}</div>
+      <div class="who">${esc((u.nombre||"Sin nombre")+" "+(u.apellidos||""))}</div>
+      <div class="small muted">${f>=1?`Semana <b class="num">${sem}</b> postoperatoria · rodilla ${esc(cirugia().rodilla.toLowerCase())}`:"Cirugía programada"}</div>
+      <div><span class="phase-pill"><i style="background:${faseColor(f)}"></i>${esc(faseNombre(f))}</span></div>
+    </div>`;
+  const links=VIEWS.map(v=>`<a href="#${v.id}" ${ui.view===v.id?'aria-current="page"':""}>${v.icon}<span>${v.nombre}</span><span class="ent">${v.ent}</span></a>`).join("");
+  $("#nav").innerHTML=links;
+  $("#tabbar").innerHTML=VIEWS.map(v=>`<a href="#${v.id}" ${ui.view===v.id?'aria-current="page"':""}>${v.icon}<span>${v.corto}</span></a>`).join("");
+  $("#sidefoot").innerHTML=MODE==="cloud"
+    ?`<div class="sync" id="syncState"><i></i><span>Guardado en tu cuenta</span></div><div style="word-break:break-all">${esc(USER.email)}</div>
+      <button class="btn ghost sm" data-act="salir" style="justify-self:start;padding-left:0">Cerrar sesión</button>
+      <button class="btn ghost sm" id="themeBtn" style="justify-self:start;padding-left:0">${I.moon} Cambiar tema</button>`
+    :`<div>Modo ejemplo: los datos se guardan solo en este navegador.</div>
+      <button class="btn ghost sm" data-act="salir" style="justify-self:start;padding-left:0">Iniciar sesión o crear cuenta</button>
+      <button class="btn ghost sm" id="themeBtn" style="justify-self:start;padding-left:0">${I.moon} Cambiar tema</button>`;
+  $("#themeBtn").onclick=toggleTheme;
+}
+function toggleTheme(){const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("soiapp-theme",r.dataset.theme)}catch(e){}}
+function setSync(st){const el=$("#syncState");if(!el)return;el.className="sync "+(st==="ok"?"":st);el.querySelector("span").textContent=st==="busy"?"Guardando…":st==="err"?"Sin guardar: revisa la conexión":"Guardado en tu cuenta"}
+function banner(){
+  if(!S.ejemplo)return "";
+  return `<div class="banner"><span><b>Datos de ejemplo.</b> Es una recuperación de LCA + menisco interno a 9 semanas de la cirugía. Edita tu perfil o empieza de cero con tus datos.</span>
+  <span class="row"><button class="btn sm tape" data-act="salir">Crear mi cuenta</button></span></div>`;
+}
+
+/* ============ VISTA: PERFIL (USUARIO + CIRUGÍA + REPARA + PLAN) ============ */
+function vPerfil(){
+  const u=S.usuario, c=cirugia(), L=limites(), f=faseDe(TODAY);
+  const F=(id,lab,val,type="text",extra="")=>`<div class="field ${id==="nombre"?"":""}"><label for="u_${id}">${lab}</label><input id="u_${id}" data-u="${id}" type="${type}" value="${esc(val)}" ${extra}>${ui.errs[id]?`<span class="err">${ui.errs[id]}</span>`:""}</div>`;
+  const S_=(id,lab,val,opts,attr)=>`<div class="field"><label for="${id}">${lab}</label><select id="${id}" ${attr}>${opts.map(o=>`<option ${o===val?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`;
+  const reps=c.reparaciones.map((r,i)=>{
+    const les=LESIONES.find(l=>l.id===r.lesion)||LESIONES[0];
+    return `<div class="rep">
+      <div class="field"><label for="rl${i}">Lesión</label><select id="rl${i}" data-rep="${i}" data-k="lesion">${LESIONES.map(l=>`<option value="${l.id}" ${l.id===r.lesion?"selected":""}>${esc(l.nombre)}</option>`).join("")}</select></div>
+      ${S_("rp"+i,"Procedimiento",r.procedimiento,les.procs,`data-rep="${i}" data-k="procedimiento"`)}
+      ${S_("ri"+i,"Injerto",r.injerto,INJERTOS,`data-rep="${i}" data-k="injerto"`)}
+      <button class="btn sm ghost" data-act="delrep" data-i="${i}" aria-label="Quitar lesión" ${c.reparaciones.length<2?"disabled":""}>${I.trash}</button>
+    </div>`}).join("");
+  const fin=addDays(c.fecha,L[4]*7);
+  const tl=FASES.map((ph,i)=>{const ini=i?L[i-1]:0;return `<div class="tl-seg ${f===ph.n?"now":""}"><div class="bar" style="background:${faseColor(ph.n)}"></div><b>F${ph.n} · ${esc(ph.nombre)}</b><span class="num">sem. ${ini}–${L[i]}</span></div>`}).join("");
+  return `
+  <div class="view-head"><div><div class="eyebrow">Entidad USUARIO · CIRUGÍA · PLAN</div><h1>Mi perfil</h1><p>Tus datos personales y tu cirugía. El plan de recuperación se calcula a partir de las lesiones que te repararon.</p></div></div>
+  ${banner()}
+  ${S._nuevo?`<div class="banner"><span><b>Bienvenido a Soiapp.</b> Rellena tus datos y tu cirugía. Con eso se genera tu plan de recuperación.</span></div>`:""}
+  <form class="card" id="formUser" novalidate>
+    <div class="card-head"><h2>Datos personales</h2><span class="chip num">id: ${esc(u.id)}</span></div>
+    <div class="form">
+      ${F("nombre","Nombre",u.nombre,"text",'autocomplete="given-name"')}
+      ${F("apellidos","Apellidos",u.apellidos)}
+      ${F("email","Email",u.email,"email")}
+      ${F("nacimiento","Fecha de nacimiento",u.nacimiento,"date")}
+      ${S_("u_sexo","Sexo",u.sexo,["","Mujer","Hombre","Otro"],'data-u="sexo"')}
+      ${F("peso","Peso (kg)",u.peso,"number",'min="30" max="200" step="0.1"')}
+      ${F("altura","Altura (cm)",u.altura,"number",'min="120" max="230"')}
+      ${F("deporte","Deporte",u.deporte)}
+      ${S_("u_nivel","Nivel",u.nivel,["","Recreativo","Federado","Semiprofesional","Profesional"],'data-u="nivel"')}
+    </div>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn primary" type="submit">Guardar datos</button></div>
+  </form>
+  <div class="card">
+    <div class="card-head"><div><div class="eyebrow">CIRUGÍA · repara · LESIÓN</div><h2>Mi cirugía</h2></div></div>
+    <div class="form" style="margin-bottom:16px">
+      <div class="field"><label for="c_fecha">Fecha de la cirugía</label><input id="c_fecha" type="date" data-c="fecha" value="${esc(c.fecha)}"></div>
+      ${S_("c_rod","Rodilla",c.rodilla,["Derecha","Izquierda"],'data-c="rodilla"')}
+      <div class="field"><label for="c_hosp">Hospital</label><input id="c_hosp" data-c="hospital" value="${esc(c.hospital)}"></div>
+    </div>
+    <h3 style="margin-bottom:10px">Lesiones reparadas</h3>
+    ${reps}
+    <div class="row" style="margin-top:12px"><button class="btn sm" data-act="addrep">${I.plus} Añadir otra lesión</button><span class="small muted">En una misma cirugía se pueden reparar varias lesiones.</span></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><div class="eyebrow">PLAN · se divide en · FASE</div><h2>Mi plan de recuperación</h2></div>
+      ${S_("p_estado","Estado",S.plan.estado,["Activo","Pausado","Finalizado"],'data-p="estado"').replace('class="field"','class="field" style="min-width:150px"')}</div>
+    <div class="grid3" style="margin-bottom:14px">
+      <div><div class="eyebrow">Inicio</div><div class="num">${fmtShort(addDays(c.fecha,1))} ${c.fecha.slice(0,4)}</div></div>
+      <div><div class="eyebrow">Fin previsto</div><div class="num">${fmtShort(fin)} ${fin.slice(0,4)}</div></div>
+      <div><div class="eyebrow">Duración</div><div class="num">${L[4]} semanas</div></div>
+    </div>
+    <div class="timeline">${tl}</div>
+    <p class="small muted" style="margin:12px 0 0">Los tiempos de cada fase los marca la lesión más restrictiva: <b>${esc(quienManda())}</b>. Son orientativos; tu fisio o readaptador puede ajustarlos.</p>
+  </div>
+  <div class="row"><button class="btn ghost sm" data-act="vaciar">Borrar mis datos y empezar de cero</button>${MODE==="demo"?'<button class="btn ghost sm" data-act="restaurar">Cargar datos de ejemplo</button>':""}<button class="btn ghost sm" data-act="salir">${MODE==="cloud"?"Cerrar sesión":"Iniciar sesión o crear cuenta"}</button></div>
+  ${ui.confirm?confirmBox():""}`;
+}
+function confirmBox(){
+  const t=ui.confirm==="vaciar"?"Se borrarán tu perfil, tus sesiones y tus tests.":"Se sustituirán tus datos por los de ejemplo.";
+  return `<div class="confirm" role="alertdialog" aria-label="Confirmar"><span>${t}</span><button class="btn sm tape" data-act="ok-${ui.confirm}">Sí, continuar</button><button class="btn sm" data-act="cancel">Cancelar</button></div>`;
+}
+
+/* ============ VISTA: CALENDARIO ============ */
+function vCalendario(){
+  const [y,m]=ui.mes.split("-").map(Number);
+  const first=new Date(y,m-1,1), start=new Date(first); const shift=(first.getDay()+6)%7; start.setDate(1-shift);
+  let cells="";
+  for(let i=0;i<42;i++){
+    const d=new Date(start);d.setDate(start.getDate()+i);const f=iso(d);
+    const out=d.getMonth()!==m-1, fa=faseDe(f), ent=esEntreno(f), ses=S.sesiones[f];
+    const isSurg=f===cirugia().fecha;
+    let tick="";
+    if(ent&&ses&&ses.completada) tick=`<span class="tick ok" aria-label="Completada">✓</span>`;
+    else if(ent&&f<TODAY) tick=`<span class="tick miss" aria-label="Sin completar">·</span>`;
+    const n=ent?sesionDe(f).tareas.length:0;
+    const lbl=isSurg?"Cirugía":fa===6?"Alta":ent?`${n} ejercicios`:fa>=1?"Descanso":"";
+    cells+=`<button class="day ${out?"out":""} ${f===TODAY?"today":""} ${!ent&&fa>=1&&!isSurg?"rest":""} ${isSurg?"surg":""}" data-day="${f}" aria-label="${fmtLong(f)}: ${esc(lbl||"sin plan")}">
+      <span class="d">${d.getDate()}</span>${fa>=1?`<span class="ph" style="background:${faseColor(fa)}"></span>`:""}<span class="lbl">${esc(lbl)}</span>${tick}</button>`;
+  }
+  const mesN=`${MESES[m-1]} ${y}`;
+  let total=0,hechas=0;
+  for(let d=1;d<=new Date(y,m,0).getDate();d++){const f=`${y}-${pad(m)}-${pad(d)}`;if(esEntreno(f)&&f<=TODAY){total++;if(S.sesiones[f]&&S.sesiones[f].completada)hechas++}}
+  return `
+  <div class="view-head"><div><div class="eyebrow">Entidad PLAN · FASE · SESIÓN</div><h1>Calendario</h1><p>Tus entrenos del plan, día a día. El color indica la fase. Pulsa un día para ver su sesión.</p></div>
+    <div class="chip teal num">${hechas}/${total} sesiones hechas este mes</div></div>
+  ${banner()}
+  <div class="card">
+    <div class="cal-top" style="margin-bottom:14px">
+      <div class="row"><button class="btn sm" data-act="mes" data-d="-1" aria-label="Mes anterior">${I.left}</button>
+      <h2 style="text-transform:capitalize;min-width:9ch">${mesN}</h2>
+      <button class="btn sm" data-act="mes" data-d="1" aria-label="Mes siguiente">${I.right}</button></div>
+      <button class="btn sm" data-act="mes-hoy">Hoy</button>
+    </div>
+    <div class="cal">${["L","M","X","J","V","S","D"].map(x=>`<div class="dow">${x}</div>`).join("")}${cells}</div>
+    <div class="legend" style="margin-top:14px">${FASES.map(p=>`<span><i style="background:${faseColor(p.n)}"></i>F${p.n} ${esc(p.nombre)}</span>`).join("")}<span><i style="background:var(--tape-soft);border:1px solid var(--tape)"></i>Cirugía</span></div>
+  </div>`;
+}
+
+/* ============ VISTA: ENTRENO DEL DÍA (SESIÓN incluye TAREA, TAREA usa EJERCICIO) ============ */
+function fmtDose(t){
+  const p=[`${t.series} ×`];
+  if(t.reps)p.push(`${t.reps} rep`); if(t.tiempo)p.push(t.tiempo>=120?`${Math.round(t.tiempo/60)} min`:`${t.tiempo} s`);
+  let s=p.join(" ");
+  if(t.carga)s+=` · ${t.carga} kg`; if(t.descanso)s+=` · desc. ${t.descanso} s`; s+=` · RPE ${t.rpe}`;
+  return s;
+}
+function vHoy(){
+  const f=ui.fechaDia, ses=sesionDe(f), fa=ses.fase, log=S.sesiones[f]||{}, hechas=new Set(log.hechas||[]);
+  const r=restricciones(f);
+  const head=`
+  <div class="view-head"><div><div class="eyebrow">Entidad SESIÓN · TAREA · EJERCICIO</div><h1>Entreno del día</h1><p>Los ejercicios que te tocan según tu plan, tu fase y tus lesiones.</p></div></div>
+  ${banner()}
+  <div class="card" style="display:grid;gap:12px">
+    <div class="daynav" style="justify-content:space-between">
+      <div class="row"><button class="btn sm" data-act="dia" data-d="-1" aria-label="Día anterior">${I.left}</button>
+      <div class="date">${cap(fmtLong(f))}${f===TODAY?' <span class="chip tape">Hoy</span>':""}</div>
+      <button class="btn sm" data-act="dia" data-d="1" aria-label="Día siguiente">${I.right}</button></div>
+      ${f!==TODAY?`<button class="btn sm" data-act="dia-hoy">Ir a hoy</button>`:""}
+    </div>
+    <div class="row"><span class="phase-pill"><i style="background:${faseColor(fa)}"></i>${esc(faseNombre(fa))}</span>${fa>=1?`<span class="chip num">Semana ${semanaDe(f)}</span>`:""}${fa>=1&&fa<=5?`<span class="chip">${esc(FASES[fa-1].objetivo)}</span>`:""}</div>
+  </div>`;
+  if(fa<1) return head+`<div class="card rest-card"><h2>Todavía no hay plan para este día</h2><p class="muted">Tu plan empieza el día después de la cirugía (${fmtLong(cirugia().fecha)}).</p></div>`;
+  if(fa===6) return head+`<div class="card rest-card"><h2>Plan completado</h2><p class="muted">Has llegado al final del plan. Revisa los criterios de alta en Tests y progreso.</p></div>`;
+  if(!ses.tareas.length) return head+`<div class="card rest-card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><h2 style="margin-top:10px">Día de descanso</h2><p class="muted">El descanso también es parte del plan. Si notas la rodilla cargada, hielo y elevación.</p>${(()=>{let n=f;for(let i=0;i<7;i++){n=addDays(n,1);if(esEntreno(n))return `<button class="btn primary" data-act="ir" data-f="${n}" style="margin-top:8px">Ver el próximo entreno · ${esc(fmtLong(n))}</button>`}return ""})()}</div>`;
+  const pct=Math.round(hechas.size/ses.tareas.length*100);
+  const tareas=ses.tareas.map(t=>{const e=t.ej, done=hechas.has(t.id), carga=(log.cargas||{})[t.id];
+    return `<div class="task ${done?"done":""}">
+      <button class="chk" data-act="tarea" data-id="${t.id}" aria-pressed="${done}" aria-label="Marcar ${esc(e.nombre)} como hecho">${I.check}</button>
+      <div style="min-width:0"><div class="t-order">TAREA ${t.orden} · ${esc(e.grupo)}</div><div class="t-name">${esc(e.nombre)}</div><div class="t-dose">${esc(fmtDose(t))}</div>
+        <div class="t-chips"><span class="chip">${esc(e.tipo)}</span><span class="chip">Cadena ${esc(e.cadena.toLowerCase())}</span><span class="chip">Apoyo: ${esc(e.apoyo.toLowerCase())}</span><span class="chip">${esc(e.material)}</span>${semMin(e)?`<span class="chip teal">Desde sem. ${semMin(e)}</span>`:""}</div></div>
+      ${t.carga?`<div class="t-load"><label class="small muted" for="cg_${t.id}">Carga real</label><input id="cg_${t.id}" type="number" min="0" step="0.5" inputmode="decimal" data-carga="${t.id}" value="${carga??""}" placeholder="${t.carga} kg"></div>`:"<span></span>"}
+    </div>`}).join("");
+  const inf=["Ninguna","Leve","Moderada","Importante"];
+  const evaRow=(k,lab)=>`<div class="eva"><div class="row" style="justify-content:space-between"><label for="eva_${k}" class="small" style="font-weight:600">${lab}</label><span class="val num" id="v_${k}">${log[k]??"—"}/10</span></div><input type="range" id="eva_${k}" min="0" max="10" step="1" value="${log[k]??0}" data-log="${k}"></div>`;
+  return head+`
+  ${r.length?`<div class="restr">${r.map(([q,t])=>`<div><b>${esc(q)}</b><span>${esc(t)}</span></div>`).join("")}</div>`:""}
+  <div class="grid2" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start">
+    <div class="card">
+      <div class="card-head"><h2>Ejercicios</h2><span class="small muted num">${hechas.size} de ${ses.tareas.length} hechos</span></div>
+      <div class="progress" style="margin-bottom:14px"><i style="width:${pct}%"></i></div>
+      ${tareas}
+    </div>
+    <div class="card" style="display:grid;gap:14px">
+      <div><div class="eyebrow">Registro de la sesión</div><h2>¿Cómo está la rodilla?</h2></div>
+      ${evaRow("dolor_pre","Dolor antes (EVA 0–10)")}
+      ${evaRow("dolor_post","Dolor después (EVA 0–10)")}
+      <div class="field"><label>Inflamación</label><div class="seg" role="group" aria-label="Inflamación">${inf.map(x=>`<button type="button" data-inf="${x}" aria-pressed="${log.inflamacion===x}">${x}</button>`).join("")}</div></div>
+      <div class="form" style="grid-template-columns:1fr 1fr">
+        <div class="field"><label for="l_flex">Flexión (º)</label><input id="l_flex" type="number" min="0" max="160" data-log="flexion" value="${log.flexion??""}" placeholder="ej. 110"></div>
+        <div class="field"><label for="l_ext">Déficit extensión (º)</label><input id="l_ext" type="number" min="-10" max="40" data-log="extension" value="${log.extension??""}" placeholder="ej. 0"></div>
+      </div>
+      ${(log.dolor_post??0)-(log.dolor_pre??0)>=3?`<div class="restr"><div><b>Ojo</b><span>El dolor ha subido 3 puntos o más tras la sesión. Baja la carga en la próxima y coméntalo con tu fisio.</span></div></div>`:""}
+      <button class="btn ${log.completada?"":"tape"}" data-act="completar">${log.completada?I.check+" Sesión completada":"Marcar sesión como completada"}</button>
+    </div>
+  </div>`;
+}
+
+/* ============ VISTA: TESTS Y PROGRESO ============ */
+function chart(tipo){
+  const t=TESTS.find(x=>x.id===tipo), list=S.tests.filter(x=>x.tipo===tipo);
+  if(!list.length) return `<div class="empty">Todavía no hay registros de este test. Haz el primero con el formulario.</div>`;
+  const useLsi=t.lsi, vals=list.map(x=>useLsi?x.lsi:x.resultado);
+  const W=640,H=260,P={l:46,r:18,t:18,b:34};
+  const ref=useLsi?90:(tipo==="flex"?120:tipo==="ikdc"?90:tipo==="ext"?0:null);
+  let lo=Math.min(...vals,ref??Infinity), hi=Math.max(...vals,ref??-Infinity);
+  if(useLsi){lo=Math.min(lo,50);hi=Math.max(hi,100)}
+  const span=hi-lo||10; lo=Math.floor((lo-span*.1)/5)*5; hi=Math.ceil((hi+span*.1)/5)*5;
+  const d0=parse(cirugia().fecha).getTime(), d1=Math.max(parse(list[list.length-1].fecha).getTime(),d0+14*DAY);
+  const X=f=>P.l+(parse(f).getTime()-d0)/(d1-d0)*(W-P.l-P.r), Y=v=>H-P.b-(v-lo)/(hi-lo)*(H-P.t-P.b);
+  const step=Math.max(5,Math.round((hi-lo)/5/5)*5);
+  let grid="";for(let v=lo;v<=hi;v+=step)grid+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${P.l-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  const weeks=Math.round((d1-d0)/DAY/7), wstep=weeks>20?8:weeks>10?4:2;
+  let xt="";for(let w=0;w<=weeks;w+=wstep){const x=P.l+(w*7*DAY)/(d1-d0)*(W-P.l-P.r);xt+=`<text x="${x}" y="${H-12}" text-anchor="middle">s${w}</text>`}
+  const pts=list.map((x,i)=>[X(x.fecha),Y(vals[i])]);
+  const line=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  const area=line+` L${pts[pts.length-1][0].toFixed(1)} ${H-P.b} L${pts[0][0].toFixed(1)} ${H-P.b} Z`;
+  const refLine=ref!==null&&ref>=lo&&ref<=hi?`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(ref)}" y2="${Y(ref)}" stroke="var(--tape)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${P.l+6}" y="${Y(ref)-6}" text-anchor="start" style="fill:var(--tape)">${useLsi?"objetivo 90 %":"objetivo "+ref+t.unidad}</text>`:"";
+  const dots=pts.map((p,i)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${i===pts.length-1?5.5:3.5}" fill="${i===pts.length-1?"var(--tape)":"var(--surface)"}" stroke="var(--teal)" stroke-width="2"><title>${fmtShort(list[i].fecha)}: ${vals[i]}${useLsi?" %":" "+t.unidad}</title></circle>`).join("");
+  const last=pts[pts.length-1];
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolución de ${esc(t.nombre)}">
+    ${grid}${xt}<path d="${area}" fill="var(--teal)" opacity=".1"/>${refLine}<path d="${line}" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}
+    <text x="${Math.min(last[0],W-P.r-4)}" y="${last[1]-12}" text-anchor="end" style="fill:var(--ink);font-weight:500">${vals[vals.length-1]}${useLsi?" %":" "+t.unidad}</text>
+  </svg><div class="small muted" style="margin-top:6px">${useLsi?"Índice de simetría (LSI) = pierna operada / pierna sana × 100.":"Valor del test."} Eje horizontal: semanas desde la cirugía.</div>`;
+}
+function vTests(){
+  const f=Math.min(Math.max(faseDe(TODAY),1),5), crit=criteriosDe(f), ok=crit.filter(c=>c.ok).length;
+  const due=TESTS.filter(t=>t.fases.includes(f)).map(t=>{const u=ultimo(t.id);const dias=u?diffDays(TODAY,u.fecha):null;const pend=dias===null||dias>14;
+    return `<div class="due-row"><div style="min-width:0"><div class="nm">${esc(t.nombre)}</div><div class="small muted">${u?`Último: ${fmtShort(u.fecha)} · <span class="num">${t.lsi?u.lsi+" % LSI":u.resultado+" "+t.unidad}</span>`:"Sin registros"}</div></div>
+    <div class="row" style="flex:none">${pend?'<span class="chip warn">Pendiente</span>':'<span class="chip ok">Al día</span>'}<button class="btn sm" data-act="hacer" data-t="${t.id}">Hacer</button></div></div>`}).join("");
+  const tf=TESTS.find(t=>t.id===ui.testForm);
+  const hist=[...S.tests].reverse().slice(0,12).map(x=>{const t=TESTS.find(y=>y.id===x.tipo);return `<tr><td>${fmtShort(x.fecha)} ${x.fecha.slice(0,4)}</td><td>${esc(t?t.nombre:x.nombre)}</td><td class="r num">${x.resultado} ${esc(x.unidad)}</td><td class="r num">${x.sana!=null?x.sana+" "+esc(x.unidad):"—"}</td><td class="r num">${x.lsi!=null?`<span class="chip ${x.lsi>=90?"ok":x.lsi>=75?"warn":"bad"}">${x.lsi} %</span>`:"—"}</td><td class="r"><button class="btn sm ghost" data-act="deltest" data-id="${x.id}" aria-label="Borrar registro">${I.trash}</button></td></tr>`}).join("");
+  return `
+  <div class="view-head"><div><div class="eyebrow">Entidad TEST</div><h1>Tests y progreso</h1><p>Valoraciones para seguir tu evolución y decidir el paso de fase con criterios objetivos, no solo por semanas.</p></div></div>
+  ${banner()}
+  <div class="grid2" style="align-items:start">
+    <div class="card">
+      <div class="card-head"><div><div class="eyebrow">Criterio de paso · Fase ${f}</div><h2>${f<5?`Para pasar a la fase ${f+1}`:"Criterios de alta deportiva"}</h2></div><span class="chip ${ok===crit.length?"ok":"warn"} num">${ok}/${crit.length}</span></div>
+      <div class="crit">${crit.map(c=>`<div class="crit-row"><span>${esc(c.txt)}</span><span class="chip ${c.ok?"ok":c.v===null?"":"bad"} num">${c.v===null?"Sin dato":c.v+" "+c.u}</span></div>`).join("")}</div>
+      <h3 style="margin:18px 0 10px">Tests marcados para esta fase</h3>
+      <div class="due">${due}</div>
+    </div>
+    <form class="card" id="formTest" novalidate>
+      <div class="card-head"><div><div class="eyebrow">Nuevo registro</div><h2>Hacer un test</h2></div></div>
+      <div class="form" style="grid-template-columns:1fr">
+        <div class="field"><label for="tf_tipo">Test</label><select id="tf_tipo">${TESTS.map(t=>`<option value="${t.id}" ${t.id===ui.testForm?"selected":""}>${esc(t.nombre)}</option>`).join("")}</select></div>
+        <div class="field"><label for="tf_fecha">Fecha</label><input id="tf_fecha" type="date" value="${TODAY}" max="${TODAY}"></div>
+      </div>
+      <div class="form" style="grid-template-columns:1fr 1fr;margin-top:12px">
+        <div class="field"><label for="tf_op">${tf.lsi?"Pierna operada":"Resultado"} (${tf.unidad})</label><input id="tf_op" type="number" step="0.1" inputmode="decimal">${ui.errs.op?`<span class="err">${ui.errs.op}</span>`:""}</div>
+        ${tf.lsi?`<div class="field"><label for="tf_sa">Pierna sana (${tf.unidad})</label><input id="tf_sa" type="number" step="0.1" inputmode="decimal">${ui.errs.sa?`<span class="err">${ui.errs.sa}</span>`:""}</div>`:`<div class="field"><label>Objetivo</label><div class="num" style="padding-top:8px">${esc(tf.meta||"—")}</div></div>`}
+      </div>
+      ${tf.lsi?`<div class="lsi-out" style="margin-top:12px"><span class="big num" id="lsiPrev">—</span><span class="small muted">LSI (índice de simetría). Objetivo para volver al deporte: ≥ 90 %.</span></div>`:""}
+      <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn tape" type="submit">Guardar resultado</button></div>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Mi progresión</h2></div>
+    <div class="tabs" role="group" aria-label="Test a mostrar" style="margin-bottom:14px">${TESTS.map(t=>`<button type="button" data-chart="${t.id}" aria-pressed="${ui.testSel===t.id}">${esc(t.nombre.split(" (")[0])}</button>`).join("")}</div>
+    ${chart(ui.testSel)}
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Historial</h2><span class="small muted">Últimos 12 registros</span></div>
+    ${S.tests.length?`<div class="tbl-wrap"><table><thead><tr><th>Fecha</th><th>Test</th><th class="r">Operada / resultado</th><th class="r">Sana</th><th class="r">LSI</th><th></th></tr></thead><tbody>${hist}</tbody></table></div>`:`<div class="empty">Aún no has hecho ningún test.</div>`}
+  </div>`;
+}
+
+/* ============ RENDER + EVENTOS ============ */
+function render(){
+  if(ui.view==="login"){renderChrome();$("#view").innerHTML=vLogin();bindLogin();return}
+  renderChrome();
+  const v={perfil:vPerfil,calendario:vCalendario,hoy:vHoy,tests:vTests}[ui.view]||vHoy;
+  $("#view").innerHTML=v();
+  bind();
+}
+function route(){if(!MODE){ui.view="login";render();return}const h=location.hash.slice(1);ui.view=VIEWS.some(v=>v.id===h)?h:"hoy";ui.confirm=null;ui.errs={};render();window.scrollTo({top:0})}
+function soltarEjemplo(){if(S.ejemplo){S.ejemplo=false}delete S._nuevo}
+function bind(){
+  document.querySelectorAll("[data-act]").forEach(b=>b.onclick=e=>{e.preventDefault();act(b.dataset.act,b.dataset)});
+  document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{ui.fechaDia=b.dataset.day;location.hash="hoy"});
+  /* perfil */
+  const fu=$("#formUser");
+  if(fu){
+    fu.onsubmit=e=>{e.preventDefault();ui.errs={};
+      fu.querySelectorAll("[data-u]").forEach(i=>S.usuario[i.dataset.u]=i.type==="number"&&i.value!==""?Number(i.value):i.value.trim());
+      if(!S.usuario.nombre)ui.errs.nombre="Escribe tu nombre.";
+      if(S.usuario.email&&!/^\S+@\S+\.\S+$/.test(S.usuario.email))ui.errs.email="Revisa el email.";
+      if(Object.keys(ui.errs).length){render();return}
+      soltarEjemplo();save("Datos guardados");render()};
+    fu.querySelectorAll("input").forEach(i=>i.oninput=()=>{if(ui.errs[i.dataset.u]){delete ui.errs[i.dataset.u];const er=i.parentElement.querySelector(".err");if(er)er.remove()}});
+    document.querySelectorAll("[data-c]").forEach(i=>i.onchange=()=>{if(i.dataset.c==="fecha"&&!i.value)return;cirugia()[i.dataset.c]=i.value;soltarEjemplo();save("Cirugía actualizada");render()});
+    document.querySelectorAll("[data-rep]").forEach(i=>i.onchange=()=>{const r=cirugia().reparaciones[+i.dataset.rep];r[i.dataset.k]=i.value;
+      if(i.dataset.k==="lesion"){const l=LESIONES.find(x=>x.id===i.value);r.procedimiento=l.procs[0];r.injerto=/Plastia|Reconstrucción/.test(r.procedimiento)?r.injerto:"Ninguno"}
+      soltarEjemplo();save("Plan recalculado");render()});
+    const pe=$("#p_estado"); if(pe)pe.onchange=()=>{S.plan.estado=pe.value;save("Estado del plan guardado");render()};
+  }
+  /* entreno */
+  document.querySelectorAll("[data-log]").forEach(i=>{
+    const k=i.dataset.log;
+    i.oninput=()=>{if(i.type==="range"){const v=$("#v_"+k);if(v)v.textContent=i.value+"/10"}};
+    i.onchange=()=>{const l=logDia();l[k]=i.value===""?null:Number(i.value);save();if(i.type==="range")render()};
+  });
+  document.querySelectorAll("[data-inf]").forEach(b=>b.onclick=()=>{logDia().inflamacion=b.dataset.inf;save();render()});
+  document.querySelectorAll("[data-carga]").forEach(i=>i.onchange=()=>{const l=logDia();l.cargas=l.cargas||{};l.cargas[i.dataset.carga]=i.value===""?null:Number(i.value);save("Carga guardada")});
+  /* tests */
+  document.querySelectorAll("[data-chart]").forEach(b=>b.onclick=()=>{ui.testSel=b.dataset.chart;render()});
+  const ft=$("#formTest");
+  if(ft){
+    $("#tf_tipo").onchange=e=>{ui.testForm=e.target.value;ui.errs={};render()};
+    const prev=()=>{const o=parseFloat($("#tf_op").value),s=$("#tf_sa")?parseFloat($("#tf_sa").value):NaN,el=$("#lsiPrev");if(el)el.textContent=o>0&&s>0?(Math.round(o/s*1000)/10)+" %":"—"};
+    ft.querySelectorAll("input").forEach(i=>i.oninput=()=>{prev();const k=i.id==="tf_op"?"op":i.id==="tf_sa"?"sa":null;if(k&&ui.errs[k]){delete ui.errs[k];const er=i.parentElement.querySelector(".err");if(er)er.remove()}});
+    ft.onsubmit=e=>{e.preventDefault();const t=TESTS.find(x=>x.id===ui.testForm);ui.errs={};
+      const op=$("#tf_op").value,sa=$("#tf_sa")?$("#tf_sa").value:"",fe=$("#tf_fecha").value||TODAY;
+      if(op===""||isNaN(+op))ui.errs.op="Escribe el resultado.";
+      if(t.lsi&&(sa===""||!(+sa>0)))ui.errs.sa="Escribe el resultado de la pierna sana.";
+      if(Object.keys(ui.errs).length){render();return}
+      S.tests.push(mkTest(t.id,fe,op,sa));S.tests.sort((a,b)=>a.fecha.localeCompare(b.fecha));ui.testSel=t.id;soltarEjemplo();save("Test guardado");render()};
+  }
+}
+function logDia(){return S.sesiones[ui.fechaDia]=S.sesiones[ui.fechaDia]||{completada:false,hechas:[],cargas:{}}}
+function act(a,d){
+  if(a==="mes"){const [y,m]=ui.mes.split("-").map(Number);const n=new Date(y,m-1+Number(d.d),1);ui.mes=`${n.getFullYear()}-${pad(n.getMonth()+1)}`;render()}
+  else if(a==="mes-hoy"){ui.mes=TODAY.slice(0,7);render()}
+  else if(a==="dia"){ui.fechaDia=addDays(ui.fechaDia,Number(d.d));render()}
+  else if(a==="dia-hoy"){ui.fechaDia=TODAY;render()}
+  else if(a==="ir"){ui.fechaDia=d.f;render()}
+  else if(a==="tarea"){const l=logDia();const s=new Set(l.hechas);s.has(d.id)?s.delete(d.id):s.add(d.id);l.hechas=[...s];
+    const tot=sesionDe(ui.fechaDia).tareas.length; if(s.size===tot&&!l.completada){l.completada=true;save("Sesión completada")}else save();render()}
+  else if(a==="completar"){const l=logDia();l.completada=!l.completada;if(l.completada&&!l.hechas.length)l.hechas=sesionDe(ui.fechaDia).tareas.map(t=>t.id);save(l.completada?"Sesión completada":"Sesión marcada como pendiente");render()}
+  else if(a==="addrep"){cirugia().reparaciones.push({lesion:"MI",procedimiento:"Sutura",injerto:"Ninguno"});soltarEjemplo();save("Lesión añadida");render()}
+  else if(a==="delrep"){const r=cirugia().reparaciones;if(r.length>1){r.splice(+d.i,1);soltarEjemplo();save("Lesión quitada");render()}}
+  else if(a==="hacer"){ui.testForm=d.t;ui.errs={};render();const el=$("#tf_op");if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.focus({preventScroll:true})}}
+  else if(a==="deltest"){S.tests=S.tests.filter(t=>t.id!==d.id);save("Registro borrado");render()}
+  else if(a==="vaciar"||a==="restaurar"){ui.confirm=a;if(ui.view!=="perfil"){location.hash="perfil";setTimeout(()=>{ui.confirm=a;render()},0)}else render()}
+  else if(a==="ok-vaciar"){ui.confirm=null;ui.fechaDia=TODAY;
+    if(MODE==="cloud"){resetCloud()}else{S=vacio();save("Datos borrados");render()}}
+  else if(a==="salir"){salir()}
+  else if(a==="ok-restaurar"){S=ejemplo();ui.confirm=null;save("Datos de ejemplo cargados");render()}
+  else if(a==="cancel"){ui.confirm=null;render()}
+}
+
+/* ============ CUENTA Y BASE DE DATOS (Supabase) ============ */
+const SUPABASE_URL="https://rrbkyzxbalgvtlgxiggc.supabase.co";
+const SUPABASE_KEY="sb_publishable_9BRaIJm6rKextal3ew2-FQ_Zeimk5FF";
+let MODE=null, SB=null, USER=null, syncing=false, pendingSync=false;
+let synced={ses:{},tests:new Set(),cir:""};
+const chk=r=>{if(r&&r.error)throw r.error;return r};
+const nz=v=>v===""||v===undefined?null:v;
+ui.login={msg:"",tipo:"",busy:false};
+
+function vacioCloud(){const s=vacio();s.usuario.id=USER.id;s.usuario.email=USER.email||"";s._nuevo=true;return s}
+
+async function loadCloud(){
+  const me=USER.id;
+  const [u,c,t]=await Promise.all([
+    SB.from("usuario").select("*").eq("id_usuario",me).maybeSingle(),
+    SB.from("cirugia").select("*").eq("id_usuario",me).order("fecha",{ascending:false}).limit(1),
+    SB.from("test").select("*").eq("id_usuario",me).order("fecha")
+  ]);
+  chk(u);chk(c);chk(t);
+  const tests=(t.data||[]).map(x=>({id:x.id_test,tipo:x.tipo,nombre:x.nombre,fecha:x.fecha,unidad:x.unidad,resultado:Number(x.resultado),...(x.pierna_sana!=null?{sana:Number(x.pierna_sana)}:{}),...(x.lsi!=null?{lsi:Number(x.lsi)}:{})}));
+  synced={ses:{},tests:new Set(tests.map(x=>x.id)),cir:""};
+  const usu=u.data;
+  const base=vacioCloud();
+  if(usu){Object.assign(base.usuario,{nombre:usu.nombre||"",apellidos:usu.apellidos||"",email:usu.email||USER.email||"",nacimiento:usu.fecha_nacimiento||"",sexo:usu.sexo||"",peso:usu.peso??"",altura:usu.altura??"",deporte:usu.deporte||"",nivel:usu.nivel||""});delete base._nuevo}
+  base.tests=tests;
+  if(!c.data||!c.data.length){S=base;return}
+  delete base._nuevo;
+  const cir=c.data[0];
+  const [rep,pl]=await Promise.all([SB.from("repara").select("*").eq("id_cirugia",cir.id_cirugia),SB.from("plan").select("*").eq("id_cirugia",cir.id_cirugia).limit(1)]);
+  chk(rep);chk(pl);
+  base.cirugias=[{id:cir.id_cirugia,fecha:cir.fecha,rodilla:cir.rodilla||"Derecha",hospital:cir.hospital||"",
+    reparaciones:rep.data.length?rep.data.map(r=>({lesion:r.id_lesion,procedimiento:r.procedimiento,injerto:r.injerto||"Ninguno"})):[{lesion:"LCA",procedimiento:"Plastia",injerto:"HTH (hueso-tendón-hueso)"}]}];
+  const plan=pl.data[0];
+  base.plan={estado:plan?plan.estado||"Activo":"Activo",id:plan?plan.id_plan:undefined,fases:{}};
+  if(plan){
+    const fa=chk(await SB.from("fase").select("*").eq("id_plan",plan.id_plan)).data||[];
+    fa.forEach(f=>base.plan.fases[f.n_fase]=f.id_fase);
+    if(fa.length){
+      const ss=chk(await SB.from("sesion").select("*, tarea(*)").in("id_fase",fa.map(f=>f.id_fase))).data||[];
+      ss.forEach(x=>{const ta=x.tarea||[];
+        base.sesiones[x.fecha]={id:x.id_sesion,completada:!!x.completada,dolor_pre:x.dolor_pre,dolor_post:x.dolor_post,inflamacion:x.inflamacion,
+          flexion:x.flexion!=null?Number(x.flexion):null,extension:x.extension!=null?Number(x.extension):null,
+          hechas:ta.filter(y=>y.hecha).map(y=>y.id_ejercicio),cargas:Object.fromEntries(ta.filter(y=>y.carga_real!=null).map(y=>[y.id_ejercicio,Number(y.carga_real)]))};
+      });
+    }
+  }
+  S=base;
+  synced.cir=JSON.stringify([cirugia().fecha,cirugia().reparaciones]);
+  for(const [f,x] of Object.entries(S.sesiones))synced.ses[f]=JSON.stringify(x);
+}
+
+async function syncCloud(){
+  if(MODE!=="cloud")return;
+  if(syncing){pendingSync=true;return}
+  syncing=true;
+  try{
+    const me=USER.id,u=S.usuario,c=cirugia(),L=limites();
+    chk(await SB.from("usuario").upsert({id_usuario:me,nombre:nz(u.nombre),apellidos:nz(u.apellidos),email:nz(u.email),fecha_nacimiento:nz(u.nacimiento),sexo:nz(u.sexo),peso:nz(u.peso),altura:nz(u.altura),deporte:nz(u.deporte),nivel:nz(u.nivel)}));
+    chk(await SB.from("cirugia").upsert({id_cirugia:c.id,id_usuario:me,fecha:c.fecha,rodilla:c.rodilla,hospital:nz(c.hospital)}));
+    const cirKey=JSON.stringify([c.fecha,c.reparaciones]);
+    if(cirKey!==synced.cir){
+      chk(await SB.from("repara").delete().eq("id_cirugia",c.id));
+      const vistos=new Set();
+      const reps=c.reparaciones.filter(x=>!vistos.has(x.lesion)&&vistos.add(x.lesion)).map(x=>({id_cirugia:c.id,id_lesion:x.lesion,procedimiento:x.procedimiento,injerto:x.injerto}));
+      if(reps.length)chk(await SB.from("repara").insert(reps));
+      synced.ses={};
+    }
+    S.plan.id=S.plan.id||uid("p-");
+    chk(await SB.from("plan").upsert({id_plan:S.plan.id,id_cirugia:c.id,fecha_inicio:addDays(c.fecha,1),fecha_fin_prevista:addDays(c.fecha,L[4]*7),estado:S.plan.estado}));
+    S.plan.fases=S.plan.fases||{};
+    chk(await SB.from("fase").upsert(FASES.map((f,i)=>{S.plan.fases[f.n]=S.plan.fases[f.n]||uid("f-");
+      return {id_fase:S.plan.fases[f.n],id_plan:S.plan.id,n_fase:f.n,nombre:f.nombre,semana_inicio:i?L[i-1]:0,semana_fin:L[i],objetivo:f.objetivo,criterio_paso:f.criterio}})));
+    synced.cir=cirKey;
+    for(const [fecha,x] of Object.entries(S.sesiones)){
+      if(synced.ses[fecha]===JSON.stringify(x))continue;
+      const n=faseDe(fecha); if(n<1||n>5)continue;
+      x.id=x.id||uid("s-");
+      chk(await SB.from("sesion").upsert({id_sesion:x.id,id_fase:S.plan.fases[n],fecha,completada:!!x.completada,dolor_pre:x.dolor_pre??null,dolor_post:x.dolor_post??null,inflamacion:x.inflamacion||null,flexion:x.flexion??null,extension:x.extension??null}));
+      chk(await SB.from("tarea").delete().eq("id_sesion",x.id));
+      const hechas=new Set(x.hechas||[]);
+      const tar=sesionDe(fecha).tareas.map(t=>({id_sesion:x.id,id_ejercicio:t.id,orden:t.orden,series:t.series,repeticiones:t.reps,carga:t.carga,tiempo:t.tiempo,descanso:t.descanso,rpe_objetivo:t.rpe,hecha:hechas.has(t.id),carga_real:(x.cargas||{})[t.id]??null}));
+      if(tar.length)chk(await SB.from("tarea").insert(tar));
+      synced.ses[fecha]=JSON.stringify(x);
+    }
+    const ahora=new Set(S.tests.map(t=>t.id));
+    const nuevos=S.tests.filter(t=>!synced.tests.has(t.id)).map(t=>({id_test:t.id,id_usuario:me,tipo:t.tipo,nombre:t.nombre,fecha:t.fecha,resultado:t.resultado,pierna_sana:t.sana??null,unidad:t.unidad,lsi:t.lsi??null}));
+    if(nuevos.length)chk(await SB.from("test").insert(nuevos));
+    const borrar=[...synced.tests].filter(id=>!ahora.has(id));
+    if(borrar.length)chk(await SB.from("test").delete().in("id_test",borrar));
+    synced.tests=ahora;
+    setSync("ok");
+  }catch(e){console.error(e);setSync("err");toast("No se ha podido guardar. Revisa tu conexión.")}
+  finally{syncing=false;if(pendingSync){pendingSync=false;syncCloud()}}
+}
+
+async function resetCloud(){
+  try{
+    setSync("busy");
+    chk(await SB.from("cirugia").delete().eq("id_usuario",USER.id));
+    chk(await SB.from("test").delete().eq("id_usuario",USER.id));
+    S=vacioCloud();S.usuario.nombre="";synced={ses:{},tests:new Set(),cir:""};
+    setSync("ok");toast("Datos borrados");
+  }catch(e){console.error(e);toast("No se han podido borrar los datos.")}
+  render();
+}
+
+let entrando=false;
+async function enterCloud(user){
+  if(entrando||(MODE==="cloud"&&USER&&USER.id===user.id&&S))return;
+  entrando=true;
+  USER=user;MODE="cloud";ui.view="cargando";
+  $("#view").innerHTML=`<div class="empty" style="margin-top:10vh">Cargando tu recuperación…</div>`;
+  try{await loadCloud()}catch(e){console.error(e);S=vacioCloud();toast("No se han podido cargar tus datos.")}
+  entrando=false;
+  if(S._nuevo&&location.hash!=="#perfil"){location.hash="perfil"}else route();
+}
+
+async function salir(){
+  if(MODE==="cloud"&&SB){try{await SB.auth.signOut()}catch(e){}}
+  MODE=null;USER=null;S=null;ui.login={msg:"",tipo:"",busy:false};
+  history.replaceState(null,"",location.pathname);route();
+}
+
+function vLogin(){
+  const L=ui.login, sin=!SB;
+  return `<div class="login">
+    <div><div class="eyebrow">Soiapp</div><h1 style="margin-top:6px">Tu recuperación de rodilla, fase a fase</h1>
+    <p style="margin-top:10px">Plan por fases según tu cirugía, entreno de cada día y tests con LSI para ver cómo avanzas.</p></div>
+    <form class="card" id="formLogin" novalidate style="display:grid;gap:12px">
+      <div class="field"><label for="lg_email">Email</label><input id="lg_email" type="email" autocomplete="email" required ${sin?"disabled":""}></div>
+      <div class="field"><label for="lg_pass">Contraseña</label><input id="lg_pass" type="password" autocomplete="current-password" minlength="6" required ${sin?"disabled":""}></div>
+      ${L.msg?`<div class="msg ${L.tipo}" role="status">${esc(L.msg)}</div>`:""}
+      ${sin?`<div class="msg err">No se ha podido conectar con el servidor. Puedes probar la app con datos de ejemplo.</div>`:""}
+      <div class="row"><button class="btn primary" type="submit" ${L.busy||sin?"disabled":""}>Entrar</button><button class="btn" type="button" id="lg_signup" ${L.busy||sin?"disabled":""}>Crear cuenta</button></div>
+    </form>
+    <div class="card row" style="justify-content:space-between"><span class="small muted">¿Solo quieres verla?</span><button class="btn tape sm" type="button" id="lg_demo">Probar con datos de ejemplo</button></div>
+  </div>`;
+}
+function bindLogin(){
+  const f=$("#formLogin"); if(!f)return;
+  const datos=()=>{const email=$("#lg_email").value.trim(),pass=$("#lg_pass").value;
+    if(!/^\S+@\S+\.\S+$/.test(email)){ui.login={msg:"Escribe un email válido.",tipo:"err"};render();return null}
+    if(pass.length<6){ui.login={msg:"La contraseña debe tener al menos 6 caracteres.",tipo:"err"};render();$("#lg_email").value=email;return null}
+    return {email,pass}};
+  const traduce=m=>/Invalid login/i.test(m)?"Email o contraseña incorrectos.":/not confirmed/i.test(m)?"Confirma tu cuenta desde el correo que te hemos enviado y vuelve a entrar.":/already registered/i.test(m)?"Ya existe una cuenta con ese email. Pulsa Entrar.":/rate limit/i.test(m)?"Demasiados intentos. Espera un minuto y vuelve a probar.":"No se ha podido completar: "+m;
+  f.onsubmit=async e=>{e.preventDefault();const d=datos();if(!d)return;ui.login={msg:"",busy:true};render();
+    const {data,error}=await SB.auth.signInWithPassword({email:d.email,password:d.pass});
+    if(error){ui.login={msg:traduce(error.message),tipo:"err",busy:false};render();$("#lg_email").value=d.email;return}
+    enterCloud(data.user)};
+  $("#lg_signup").onclick=async()=>{const d=datos();if(!d)return;ui.login={msg:"",busy:true};render();
+    const {data,error}=await SB.auth.signUp({email:d.email,password:d.pass,options:{emailRedirectTo:location.origin+location.pathname}});
+    if(error){ui.login={msg:traduce(error.message),tipo:"err",busy:false};render();$("#lg_email").value=d.email;return}
+    if(data.session){enterCloud(data.user);return}
+    ui.login={msg:"Cuenta creada. Te hemos enviado un correo para confirmarla; ábrelo y luego entra aquí con tu email y contraseña.",tipo:"ok",busy:false};render();$("#lg_email").value=d.email};
+  $("#lg_demo").onclick=()=>{MODE="demo";S=loadLocal()||ejemplo();location.hash="hoy";route()};
+}
+
+/* ============ ARRANQUE ============ */
+try{const th=localStorage.getItem("soiapp-theme");if(th)document.documentElement.dataset.theme=th}catch(e){}
+window.addEventListener("hashchange",()=>{if(ui.view!=="cargando")route()});
+(async()=>{
+  try{if(window.supabase)SB=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){SB=null}
+  if(!SB){route();return}
+  SB.auth.onAuthStateChange((ev,session)=>{if(ev==="SIGNED_IN"&&session&&MODE!=="cloud")setTimeout(()=>enterCloud(session.user),0)});
+  try{const {data}=await SB.auth.getSession();if(data.session){await enterCloud(data.session.user);return}}catch(e){}
+  if(MODE!=="cloud")route();
+})();
+</script>
+
+</body>
+</html>
