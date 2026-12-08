@@ -952,7 +952,8 @@ async function enterCloud(user){
   $("#view").innerHTML=`<div class="empty" style="margin-top:10vh">Cargando tu recuperación…</div>`;
   try{await loadCloud()}catch(e){console.error(e);S=vacioCloud();toast("No se han podido cargar tus datos.")}
   entrando=false;
-  if(S._nuevo&&location.hash!=="#perfil"){location.hash="perfil"}else route();
+  if(S._nuevo)history.replaceState(null,"",location.pathname+"#perfil");
+  route();
 }
 
 async function salir(){
