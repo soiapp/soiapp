@@ -231,6 +231,15 @@ td.r,th.r{text-align:right}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
 .sync.busy i{background:var(--warn)}
 .sync.err i{background:var(--bad)}
+.howto{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:center;margin-top:4px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.howto svg{width:100%;height:auto;display:block}
+.howto ol{margin:0;padding-left:1.2em;display:grid;gap:6px;font-size:.88rem}
+.howto .leg{font-size:.72rem;color:var(--muted);margin-top:6px;display:flex;gap:10px;flex-wrap:wrap}
+.howto .leg i{display:inline-block;width:14px;height:5px;border-radius:3px;vertical-align:middle;margin-right:4px}
+.btn-howto{margin-top:8px}
+.hoy-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}
+@media (max-width:900px){.hoy-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.howto{grid-template-columns:minmax(0,1fr)}.howto svg{max-width:340px;margin:0 auto}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -252,6 +261,7 @@ td.r,th.r{text-align:right}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="figuras.js?v=1"></script>
 <script>
 /* ============ CATÁLOGOS (entidades LESIÓN, EJERCICIO, FASE y correspondencia INDICADO PARA) ============ */
 const LESIONES = [
@@ -667,14 +677,17 @@ function vHoy(){
     return `<div class="task ${done?"done":""}">
       <button class="chk" data-act="tarea" data-id="${t.id}" aria-pressed="${done}" aria-label="Marcar ${esc(e.nombre)} como hecho">${I.check}</button>
       <div style="min-width:0"><div class="t-order">TAREA ${t.orden} · ${esc(e.grupo)}</div><div class="t-name">${esc(e.nombre)}</div><div class="t-dose">${esc(fmtDose(t))}</div>
+        <button class="btn sm btn-howto" data-act="howto" data-id="${t.id}" aria-expanded="${ui.howto===t.id}">${ui.howto===t.id?"Ocultar":"Ver cómo se hace"}</button>
         <div class="t-chips"><span class="chip">${esc(e.tipo)}</span><span class="chip">Cadena ${esc(e.cadena.toLowerCase())}</span><span class="chip">Apoyo: ${esc(e.apoyo.toLowerCase())}</span><span class="chip">${esc(e.material)}</span>${semMin(e)?`<span class="chip teal">Desde sem. ${semMin(e)}</span>`:""}</div></div>
       ${t.carga?`<div class="t-load"><label class="small muted" for="cg_${t.id}">Carga real</label><input id="cg_${t.id}" type="number" min="0" step="0.5" inputmode="decimal" data-carga="${t.id}" value="${carga??""}" placeholder="${t.carga} kg"></div>`:"<span></span>"}
+      ${ui.howto===t.id&&window.Figuras?`<div class="howto">${Figuras.svg(t.id,0)}<div><div class="eyebrow" style="margin-bottom:8px">Cómo se hace</div><ol>${(Figuras.GUIA[t.id]||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
+        <div class="leg"><span><i style="background:var(--tape)"></i>Pierna operada</span><span><i style="background:var(--muted);opacity:.45"></i>Otra pierna</span></div></div></div>`:""}
     </div>`}).join("");
   const inf=["Ninguna","Leve","Moderada","Importante"];
   const evaRow=(k,lab)=>`<div class="eva"><div class="row" style="justify-content:space-between"><label for="eva_${k}" class="small" style="font-weight:600">${lab}</label><span class="val num" id="v_${k}">${log[k]??"—"}/10</span></div><input type="range" id="eva_${k}" min="0" max="10" step="1" value="${log[k]??0}" data-log="${k}"></div>`;
   return head+`
   ${r.length?`<div class="restr">${r.map(([q,t])=>`<div><b>${esc(q)}</b><span>${esc(t)}</span></div>`).join("")}</div>`:""}
-  <div class="grid2" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start">
+  <div class="grid2 hoy-grid">
     <div class="card">
       <div class="card-head"><h2>Ejercicios</h2><span class="small muted num">${hechas.size} de ${ses.tareas.length} hechos</span></div>
       <div class="progress" style="margin-bottom:14px"><i style="width:${pct}%"></i></div>
@@ -771,6 +784,7 @@ function render(){
   const v={perfil:vPerfil,calendario:vCalendario,hoy:vHoy,tests:vTests}[ui.view]||vHoy;
   $("#view").innerHTML=v();
   bind();
+  if(window.Figuras)Figuras.start();
 }
 function route(){if(!MODE){ui.view="login";render();return}const h=location.hash.slice(1);ui.view=VIEWS.some(v=>v.id===h)?h:"hoy";ui.confirm=null;ui.errs={};render();window.scrollTo({top:0})}
 function soltarEjemplo(){if(S.ejemplo){S.ejemplo=false}delete S._nuevo}
@@ -822,6 +836,7 @@ function act(a,d){
   else if(a==="mes-hoy"){ui.mes=TODAY.slice(0,7);render()}
   else if(a==="dia"){ui.fechaDia=addDays(ui.fechaDia,Number(d.d));render()}
   else if(a==="dia-hoy"){ui.fechaDia=TODAY;render()}
+  else if(a==="howto"){ui.howto=ui.howto===d.id?null:d.id;render()}
   else if(a==="ir"){ui.fechaDia=d.f;render()}
   else if(a==="tarea"){const l=logDia();const s=new Set(l.hechas);s.has(d.id)?s.delete(d.id):s.add(d.id);l.hechas=[...s];
     const tot=sesionDe(ui.fechaDia).tareas.length; if(s.size===tot&&!l.completada){l.completada=true;save("Sesión completada")}else save();render()}
