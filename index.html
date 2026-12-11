@@ -145,6 +145,13 @@ main{min-width:0;padding-block:28px 64px;padding-left:max(20px,env(safe-area-ins
 .daynav .date{font-family:var(--display);font-weight:700;font-size:1.1rem;min-width:0}
 .task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .task + .task{margin-top:10px}
+.task{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:box-shadow .15s,transform .15s}
+.task.pressing{transform:scale(.985)}
+.task.dragging{position:relative;z-index:30;box-shadow:0 14px 34px rgba(0,0,0,.18);transition:box-shadow .15s;cursor:grabbing}
+.task input{-webkit-user-select:text;user-select:text}
+.grip{display:inline-flex;vertical-align:-3px;margin-right:6px;color:var(--muted);cursor:grab;touch-action:none;padding:2px}
+.grip svg{fill:currentColor}
+body.reordering{cursor:grabbing}
 .task.done{background:var(--ok-soft);border-color:transparent}
 .task.done .t-name{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ok) 60%,transparent)}
 .chk{width:30px;height:30px;border-radius:9px;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer}
@@ -434,6 +441,8 @@ function sesionDe(fecha){
     const pick=new Set(fijos.concat(rot.slice(0,MAX-fijos.length)));
     cand=cand.filter(e=>pick.has(e));
   }
+  const ord=(S.sesiones[fecha]||{}).orden;
+  if(Array.isArray(ord)&&ord.length){const pos=id=>{const i=ord.indexOf(id);return i<0?999:i};cand=cand.slice().sort((a,b)=>pos(a.id)-pos(b.id))}
   const tareas=cand.map((e,i)=>{const ds=dosis(e,f);return {id:e.id,orden:i+1,ej:e,series:ds.s,reps:ds.r||null,tiempo:ds.t||null,carga:ds.c||null,descanso:ds.desc,rpe:RPE_FASE[f]}});
   return {fase:f,tareas};
 }
@@ -674,9 +683,9 @@ function vHoy(){
   if(!ses.tareas.length) return head+`<div class="card rest-card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><h2 style="margin-top:10px">Día de descanso</h2><p class="muted">El descanso también es parte del plan. Si notas la rodilla cargada, hielo y elevación.</p>${(()=>{let n=f;for(let i=0;i<7;i++){n=addDays(n,1);if(esEntreno(n))return `<button class="btn primary" data-act="ir" data-f="${n}" style="margin-top:8px">Ver el próximo entreno · ${esc(fmtLong(n))}</button>`}return ""})()}</div>`;
   const pct=Math.round(hechas.size/ses.tareas.length*100);
   const tareas=ses.tareas.map(t=>{const e=t.ej, done=hechas.has(t.id), carga=(log.cargas||{})[t.id];
-    return `<div class="task ${done?"done":""}">
+    return `<div class="task ${done?"done":""}" data-tid="${t.id}">
       <button class="chk" data-act="tarea" data-id="${t.id}" aria-pressed="${done}" aria-label="Marcar ${esc(e.nombre)} como hecho">${I.check}</button>
-      <div style="min-width:0"><div class="t-order">TAREA ${t.orden} · ${esc(e.grupo)}</div><div class="t-name">${esc(e.nombre)}</div><div class="t-dose">${esc(fmtDose(t))}</div>
+      <div style="min-width:0"><div class="t-order"><span class="grip" data-grip aria-hidden="true" title="Arrastra para cambiar el orden"><svg viewBox="0 0 10 16" width="10" height="16"><circle cx="2.5" cy="3" r="1.5"/><circle cx="7.5" cy="3" r="1.5"/><circle cx="2.5" cy="8" r="1.5"/><circle cx="7.5" cy="8" r="1.5"/><circle cx="2.5" cy="13" r="1.5"/><circle cx="7.5" cy="13" r="1.5"/></svg></span>TAREA ${t.orden} · ${esc(e.grupo)}</div><div class="t-name">${esc(e.nombre)}</div><div class="t-dose">${esc(fmtDose(t))}</div>
         <button class="btn sm btn-howto" data-act="howto" data-id="${t.id}" aria-expanded="${ui.howto===t.id}">${ui.howto===t.id?"Ocultar":"Ver cómo se hace"}</button>
         <div class="t-chips"><span class="chip">${esc(e.tipo)}</span><span class="chip">Cadena ${esc(e.cadena.toLowerCase())}</span><span class="chip">Apoyo: ${esc(e.apoyo.toLowerCase())}</span><span class="chip">${esc(e.material)}</span>${semMin(e)?`<span class="chip teal">Desde sem. ${semMin(e)}</span>`:""}</div></div>
       ${t.carga?`<div class="t-load"><label class="small muted" for="cg_${t.id}">Carga real</label><input id="cg_${t.id}" type="number" min="0" step="0.5" inputmode="decimal" data-carga="${t.id}" value="${carga??""}" placeholder="${t.carga} kg"></div>`:"<span></span>"}
@@ -690,8 +699,9 @@ function vHoy(){
   <div class="grid2 hoy-grid">
     <div class="card">
       <div class="card-head"><h2>Ejercicios</h2><span class="small muted num">${hechas.size} de ${ses.tareas.length} hechos</span></div>
-      <div class="progress" style="margin-bottom:14px"><i style="width:${pct}%"></i></div>
-      ${tareas}
+      <div class="progress" style="margin-bottom:10px"><i style="width:${pct}%"></i></div>
+      <p class="small muted" style="margin:0 0 12px">Mantén pulsado un ejercicio y arrástralo para cambiar el orden.</p>
+      <div id="taskList">${tareas}</div>
     </div>
     <div class="card" style="display:grid;gap:14px">
       <div><div class="eyebrow">Registro de la sesión</div><h2>¿Cómo está la rodilla?</h2></div>
@@ -808,6 +818,7 @@ function bind(){
     const pe=$("#p_estado"); if(pe)pe.onchange=()=>{S.plan.estado=pe.value;save("Estado del plan guardado");render()};
   }
   /* entreno */
+  initReorder();
   document.querySelectorAll("[data-log]").forEach(i=>{
     const k=i.dataset.log;
     i.oninput=()=>{if(i.type==="range"){const v=$("#v_"+k);if(v)v.textContent=i.value+"/10"}};
@@ -829,6 +840,47 @@ function bind(){
       if(Object.keys(ui.errs).length){render();return}
       S.tests.push(mkTest(t.id,fe,op,sa));S.tests.sort((a,b)=>a.fecha.localeCompare(b.fecha));ui.testSel=t.id;soltarEjemplo();save("Test guardado");render()};
   }
+}
+/* Reordenar ejercicios: mantener pulsado (o arrastrar desde el asa) y mover */
+function initReorder(){
+  const list=$("#taskList");if(!list)return;
+  let st=null;
+  const isCtl=t=>t.closest("button,input,label,a,select,textarea,.howto");
+  const clear=()=>{if(!st)return;clearTimeout(st.timer);st.el.classList.remove("pressing");
+    document.removeEventListener("pointermove",onMove);document.removeEventListener("pointerup",onUp);document.removeEventListener("pointercancel",onUp);
+    st=null};
+  const blockScroll=e=>{if(st&&st.active)e.preventDefault()};
+  const begin=()=>{if(!st)return;st.active=true;st.el.classList.remove("pressing");st.el.classList.add("dragging");document.body.classList.add("reordering");
+    st.orig=[...list.children].map(c=>c.dataset.tid);st.grab=st.y-st.el.getBoundingClientRect().top;
+    if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}};
+  const place=y=>{const el=st.el;el.style.transform="";
+    const sib=[...list.children].filter(c=>c!==el);let before=null;
+    for(const c of sib){const r=c.getBoundingClientRect();if(y<r.top+r.height/2){before=c;break}}
+    if(before!==el.nextElementSibling||(!before&&list.lastElementChild!==el))list.insertBefore(el,before);
+    const top=el.getBoundingClientRect().top;el.style.transform=`translateY(${y-st.grab-top}px)`;};
+  function onMove(e){if(!st)return;st.lastY=e.clientY;
+    if(!st.active){if(Math.hypot(e.clientX-st.x,e.clientY-st.y)>8)clear();return}
+    e.preventDefault();place(e.clientY);
+    const m=90;if(e.clientY<m)scrollBy(0,-10);else if(e.clientY>innerHeight-m)scrollBy(0,10)}
+  function onUp(){if(!st)return;const s0=st;const was=s0.active;
+    s0.el.classList.remove("dragging");s0.el.style.transform="";document.body.classList.remove("reordering");clear();
+    if(!was)return;
+    const eat=ev=>{ev.stopPropagation();ev.preventDefault()};s0.el.addEventListener("click",eat,{capture:true,once:true});
+    setTimeout(()=>s0.el.removeEventListener("click",eat,{capture:true}),300);
+    const ids=[...list.children].map(c=>c.dataset.tid);
+    if(ids.join()!==s0.orig.join()){logDia().orden=ids;save("Orden guardado");render()}}
+  list.addEventListener("touchmove",blockScroll,{passive:false});
+  list.querySelectorAll(".task").forEach(el=>{
+    el.addEventListener("contextmenu",e=>{if(st)e.preventDefault()});
+    el.addEventListener("pointerdown",e=>{
+      if(e.button>0||st)return;const grip=e.target.closest("[data-grip]");
+      if(!grip&&isCtl(e.target))return;
+      st={el,x:e.clientX,y:e.clientY,active:false};
+      document.addEventListener("pointermove",onMove,{passive:false});document.addEventListener("pointerup",onUp);document.addEventListener("pointercancel",onUp);
+      if(grip){e.preventDefault();begin()}
+      else{el.classList.add("pressing");st.timer=setTimeout(begin,e.pointerType==="mouse"?180:350)}
+    });
+  });
 }
 function logDia(){return S.sesiones[ui.fechaDia]=S.sesiones[ui.fechaDia]||{completada:false,hechas:[],cargas:{}}}
 function act(a,d){
@@ -895,7 +947,8 @@ async function loadCloud(){
       ss.forEach(x=>{const ta=x.tarea||[];
         base.sesiones[x.fecha]={id:x.id_sesion,completada:!!x.completada,dolor_pre:x.dolor_pre,dolor_post:x.dolor_post,inflamacion:x.inflamacion,
           flexion:x.flexion!=null?Number(x.flexion):null,extension:x.extension!=null?Number(x.extension):null,
-          hechas:ta.filter(y=>y.hecha).map(y=>y.id_ejercicio),cargas:Object.fromEntries(ta.filter(y=>y.carga_real!=null).map(y=>[y.id_ejercicio,Number(y.carga_real)]))};
+          hechas:ta.filter(y=>y.hecha).map(y=>y.id_ejercicio),cargas:Object.fromEntries(ta.filter(y=>y.carga_real!=null).map(y=>[y.id_ejercicio,Number(y.carga_real)])),
+          orden:ta.slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(y=>y.id_ejercicio)};
       });
     }
   }
